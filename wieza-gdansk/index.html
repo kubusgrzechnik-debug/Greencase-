@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0c2219">
 <link rel="preload" href="fonts/b612mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="ikona.svg">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body class="intro">
 <div id="app">
@@ -82,7 +82,7 @@
       <div id="queue" aria-label="Kto czeka na odpowiedź"></div>
       <div id="strip"></div>
       <div id="sug"></div>
-      <form id="say"><button type="button" id="ptt"><b>Mów</b><span>spacja</span></button><input id="inp" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="albo wpisz polecenie, np. RYR1504, contact Tower 118.105" aria-label="Polecenie dla pilota"><button type="submit" class="prim">Nadaj</button></form>
+      <form id="say"><button type="button" id="ptt"><b>Mów</b><span>spacja</span></button><input id="inp" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="albo wpisz polecenie, np. Ryanair 1504, contact Tower 118.105" aria-label="Polecenie dla pilota"><button type="submit" class="prim">Nadaj</button></form>
     </div>
   </section>
 </div>
@@ -102,21 +102,22 @@
     <div class="chks"><label class="chk"><input type="checkbox" id="s-err" checked>Piloci czasem mylą się w potwierdzeniu</label><label class="chk"><input type="checkbox" id="s-ev" checked>Niespodzianki (powroty, chory pasażer)</label></div>
     <div class="mic"><button type="button" id="s-test">Sprawdź mikrofon</button><p id="s-mic" class="hint" role="status"></p></div>
     <button type="button" class="prim big" id="go">Zacznij dyżur</button>
-    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z 31.12.2026. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Typy samolotów, stanowiska postojowe i głosy przydziela symulator.</p><p>Głosy: modele Piper. Część głosów angielskich pochodzi ze zbioru CSTR VCTK Corpus (University of Edinburgh, licencja CC BY 4.0), zmienionych efektem radia. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
+    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z 31.12.2026. Znaki wywoławcze linii: oficjalny wykaz kodów ICAO w zarządzeniu FAA JO 7340.2. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Typy samolotów, stanowiska postojowe i głosy przydziela symulator.</p><p>Głosy: modele Piper. Część głosów angielskich pochodzi ze zbioru CSTR VCTK Corpus (University of Edinburgh, licencja CC BY 4.0), zmienionych efektem radia. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
   </div>
 </div>
 
 <div id="end" hidden><div class="panel"><h1>Koniec dyżuru</h1><dl id="e-dl"></dl><div class="row"><button type="button" class="prim" id="e-new">Nowy dyżur</button><button type="button" id="e-back">Wróć do pracy</button></div></div></div>
 
-<script src="js/airport.js"></script>
-<script src="js/phrases.js"></script>
-<script src="js/flights.js"></script>
-<script src="js/weather.js"></script>
-<script src="js/parser.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/speech.js"></script>
-<script src="js/map.js"></script>
-<script src="js/ui.js"></script>
+<script>var ASSET_VER = '?v=2';</script>
+<script src="js/airport.js?v=2"></script>
+<script src="js/phrases.js?v=2"></script>
+<script src="js/flights.js?v=2"></script>
+<script src="js/weather.js?v=2"></script>
+<script src="js/parser.js?v=2"></script>
+<script src="js/sim.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/speech.js?v=2"></script>
+<script src="js/map.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
 </body>
 </html>

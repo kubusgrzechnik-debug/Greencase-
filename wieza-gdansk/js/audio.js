@@ -1,7 +1,7 @@
 /* Dźwięk: paczki głosów pilotów (IMA ADPCM 8 kHz), sklejanie wypowiedzi, efekt radia VHF, ATIS, sygnały. */
 (function (G) {
   'use strict';
-  const P = G.PHR; const FS = 8000, GAP = .03;
+  const P = G.PHR; const FS = 8000, GAP = .03; const VER = G.ASSET_VER || '';   // numer wersji plików na stronie hostowanej
   const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767], IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
   const AU = { ctx: null, out: null, packs: {}, vol: .9, noise: 1, voices: true, tts: null, loading: 0, playing: null, atis: null };
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -10,7 +10,7 @@
   AU.setVol = v => { AU.vol = v; if (AU.out) AU.out.gain.value = v; };
 
   /* paczki głosów pobierane dopiero wtedy, gdy są potrzebne */
-  AU.load = function (id) { const p = AU.packs[id]; if (p) return p.pr; const q = AU.packs[id] = { ok: false }; AU.loading++; q.pr = Promise.all([fetch('voices/' + id + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }), fetch('voices/' + id + '.wav').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(([j, b]) => { q.off = j.off; q.c = j.c; q.b = new Uint8Array(b); q.ok = true; return q; }).catch(() => { q.fail = true; setTimeout(() => { if (AU.packs[id] === q) delete AU.packs[id]; }, 20000); return null; }).finally(() => { AU.loading--; if (AU.onload) AU.onload(); }); return q.pr; };
+  AU.load = function (id) { const p = AU.packs[id]; if (p) return p.pr; const q = AU.packs[id] = { ok: false }; AU.loading++; q.pr = Promise.all([fetch('voices/' + id + '.json' + VER).then(r => { if (!r.ok) throw 0; return r.json(); }), fetch('voices/' + id + '.wav' + VER).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(([j, b]) => { q.off = j.off; q.c = j.c; q.b = new Uint8Array(b); q.ok = true; return q; }).catch(() => { q.fail = true; setTimeout(() => { if (AU.packs[id] === q) delete AU.packs[id]; }, 20000); return null; }).finally(() => { AU.loading--; if (AU.onload) AU.onload(); }); return q.pr; };
   const pack = id => { const p = AU.packs[id]; return p && p.ok ? p : null; };
 
   /* klucze frazeologii -> klipy dostępne w paczce */
@@ -40,7 +40,7 @@
     const p = pack(a.voice); if (p) go(p); else AU.load(a.voice).then(go);
   };
   AU.stopPilot = () => { if (AU.playing) { try { AU.playing.stop(); } catch (e) {} AU.playing = null; } if (G.speechSynthesis) try { G.speechSynthesis.cancel(); } catch (e) {} };
-  function speakFree(t, a) { const say = t.replace(/\b([A-Z]{3})(\d\w*)\b/g, (m, al, n) => ((G.FLT.AIRL[al] || {}).tel || al) + ' ' + n.split('').join(' ')); if (AU.tts) { const v = ['buttery', 'airy', 'glassy', 'rounded'][hash(a.cs) % 4]; AU.tts.speak(say, { voice: v, rate: 1.15, language: 'en' }).catch(() => synth(say, a)); } else synth(say, a); }
+  function speakFree(t, a) { const say = t.replace(/\b([A-Z]{3})(\d\w*)\b/g, (m, al, n) => ((G.FLT.AIRL[al] || {}).tel || al) + ' ' + n.split('').join(' ')).replace(new RegExp('\\b(' + Object.values(G.FLT.AIRL).map(a => a.tel).join('|') + ') (\\d{2,4})\\b', 'g'), (m, al, n) => al + ' ' + n.split('').join(' ')); if (AU.tts) { const v = ['buttery', 'airy', 'glassy', 'rounded'][hash(a.cs) % 4]; AU.tts.speak(say, { voice: v, rate: 1.15, language: 'en' }).catch(() => synth(say, a)); } else synth(say, a); }
   function synth(t, a) { const S = G.speechSynthesis; if (!S || !G.SpeechSynthesisUtterance) return; const vs = S.getVoices().filter(v => /^en/i.test(v.lang)); const u = new SpeechSynthesisUtterance(t); if (vs.length) u.voice = vs[hash(a.cs) % vs.length]; u.lang = 'en-GB'; u.rate = 1.15; u.volume = AU.vol; try { S.speak(u); } catch (e) {} }
 
   /* ATIS w pętli */

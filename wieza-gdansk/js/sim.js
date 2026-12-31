@@ -233,12 +233,12 @@
     retune(a, f, d) { a.retune = { f, at: this.t + (d || 5 + this.rng() * 5) }; a.f = null; a.wait = null; }
 
     /* ---------- polecenia kontrolera ---------- */
-    ctx() { const l = this.ac.filter(a => this.mine(a.f) || (a.retune && true)).map(a => ({ id: a.id, al: a.al, num: a.num })); return { list: l.length ? l : [], all: this.ac.map(a => ({ id: a.id, al: a.al, num: a.num })), waiting: this.waiting().map(a => a.id) }; }
+    ctx() { const o = a => ({ id: a.id, al: a.al, num: a.num, dir: a.dir }), l = this.ac.filter(a => this.mine(a.f) || (a.retune && true)).map(o); return { list: l, all: this.ac.map(o), waiting: this.waiting().map(a => a.id) }; }
     controller(text, sel) {
-      const c = this.ctx(); this.score.replied++; let list = G.PARSER.parse(text, { list: c.list, waiting: c.waiting, selected: sel || null }); const out = [];
-      for (const ch of ['GND', 'TWR']) this.ch[ch].hold = 0; this.logit(this.o.pos === 'GND' ? 'GND' : 'TWR', text, 'me');
+      const c = this.ctx(); this.score.replied++; let list = G.PARSER.parse(text, { list: c.list, all: c.all, waiting: c.waiting, selected: sel || null }); const out = [];
+      for (const ch of ['GND', 'TWR']) this.ch[ch].hold = 0; const say = (r, a) => this.logit(this.o.pos === 'GND' ? 'GND' : 'TWR', r.text || text, 'me', a);
       const onf = new Set(c.list.map(x => x.id)); for (const r of list) {
-        const r2 = G.PARSER.parse(r.raw, { list: c.all, waiting: [], selected: null })[0]; const other = r2 && r2.id && !onf.has(r2.id) && !r2.assumed && (!r.id || r.assumed || r2.conf > (r.conf || 0) + .05); if (!r.id || other) { if (other) { const b = this.get(r2.id); this.logit('SYS', b.cs + ' nie jest na Twojej częstotliwości' + (b.f === 'APP' ? ' (ma go zbliżanie).' : b.f ? ' (słucha ' + b.f + ').' : '.'), 'sys', b); out.push(Object.assign(r, { off: true })); continue; } out.push(Object.assign(r, { nobody: true })); continue; }
+        const r2 = G.PARSER.parse(r.raw, { list: c.all, waiting: [], selected: null })[0]; const other = r2 && r2.id && !onf.has(r2.id) && !r2.assumed && (!r.id || r.assumed || r2.conf > (r.conf || 0) + .05); if (other) say(r2, this.get(r2.id)); else say(r, r.id ? this.get(r.id) : null); if (!r.id || other) { if (other) { const b = this.get(r2.id); this.logit('SYS', b.cs + ' nie jest na Twojej częstotliwości' + (b.f === 'APP' ? ' (ma go zbliżanie).' : b.f ? ' (słucha ' + b.f + ').' : '.'), 'sys', b); out.push(Object.assign(r, { off: true })); continue; } out.push(Object.assign(r, { nobody: true })); continue; }
         const a = this.get(r.id); r.a = a; if (!r.cmds.length) { out.push(Object.assign(r, { unknown: true })); continue; } if (a.badRb && (r.cmds.some(x => x.c === a.badRb.c) || r.cmds.some(x => x.c === 'NEG'))) { this.score.rbCatch++; a.badRb = null; }
         this.exec(a, r.cmds); out.push(r);
       } return out;
@@ -365,7 +365,7 @@
     windTxt() { const w = this.wx.inst, g = this.wx.cur.gst; return w.spd < 1.5 ? 'wind calm' : 'wind ' + pad(Math.round(w.dir / 10) * 10 || 360, 3) + ' degrees ' + Math.round(w.spd) + ' knots' + (g > this.wx.cur.spd + 9 ? ' maximum ' + Math.round(g) + ' knots' : ''); }
     routeWarn(a, r) { if (!r) return 'brak drogi w tym kierunku, obróć samolot holownikiem'; const p = mkPath(r.pts), pts = []; for (let s = 0; s <= p.len; s += 22) { const q = at(p, s); pts.push([q.x, q.y, q.a]); } const b = this.conflict(a, pts); return b ? 'z naprzeciwka ' + b.cs : null; }
     suggest(a) {
-      const c = a.cs, wd = this.windTxt(), o = []; const add = (pl, en, warn) => o.push({ pl, en: c + ', ' + en, warn: warn || null }); const viaOf = r => r ? r.names.filter(n => n !== 'RWY') : []; if (!this.mine(a.f)) return o;
+      const c = F.spoken(a.cs), wd = this.windTxt(), o = []; const add = (pl, en, warn) => o.push({ pl, en: c + ', ' + en, warn: warn || null }); const viaOf = r => r ? r.names.filter(n => n !== 'RWY') : []; if (!this.mine(a.f)) return o;
       if (a.dir === 'D') {
         const S = A.STANDS[a.stand]; const h = DEFHOLD[a.rwy]; let rw = null; const route = () => { let s; if (['STARTED', 'TAXIREQ', 'TAXI', 'HOLD'].includes(a.st)) s = this.whereStart(a); const r = s && A.route(s, A.DEP[a.rwy][h].node, []); if (s) rw = this.routeWarn(a, r); const v = viaOf(r).filter(x => x !== h); return 'taxi to holding point ' + h + ' runway ' + a.rwy + (v.length ? ' via ' + v.join(', ') : ''); };
         if (['GATE', 'CLRREQ'].includes(a.st)) { add('Zezwolenie na lot', 'cleared to ' + F.city(a.city) + ', ' + a.sid.replace(/(\d)/, ' $1') + ' departure, runway ' + a.rwy + ', squawk ' + a.sqk); add('Proszę czekać', 'standby'); }

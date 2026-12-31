@@ -85,7 +85,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;align-conte
 #logbox{border-right:1px solid #1d4735;min-width:0;min-height:0}
 #log{height:100%;overflow:auto;padding:6px 10px;font:13px/1.45 var(--mono);overscroll-behavior:contain}
 #log p{display:grid;grid-template-columns:50px 78px minmax(0,1fr);gap:0 8px;padding:1px 0;overflow-wrap:anywhere}
-#log time{color:#6d8076}#log b{font-weight:400}
+#log time{color:#6d8076}#log b{font-weight:400}#log i{font-style:normal;color:#6f9aa3}
 #log .rx b{color:#ffe27a}#log .rx{cursor:pointer}#log .me,#log .me b{color:var(--cyan)}#log .sys,#log .sys b{color:var(--dim)}#log .wx,#log .wx b{color:var(--amber)}#log .al,#log .al b{color:var(--red)}
 #work{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;padding:6px 10px 8px;gap:5px}
 #queue{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-height:30px;align-items:center;color:var(--dim)}

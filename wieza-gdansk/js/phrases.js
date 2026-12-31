@@ -209,7 +209,7 @@ t_sas|Scandinavian,
 t_noz|Nordic,
 t_fin|Finnair,
 t_ice|Iceair,|Ice air,
-t_ent|Enter,
+t_ent|Enter Air,
 t_rsx|Red Sea,
 t_boe|Boeing,
 t_air|Airbus,
@@ -244,7 +244,7 @@ sid:VIZAN2B|VIZAN 2B departure,|Vizzan two bravo departure,
     keys.forEach((k, i) => {
       let t, digit = false; const last = i === keys.length - 1;
       if (typeof k === 'object') t = k.t;
-      else if (k.startsWith('cs:') || k.startsWith('csf:')) t = k.slice(k.indexOf(':') + 1) + (last ? '.' : ',');
+      else if (k.startsWith('cs:') || k.startsWith('csf:')) t = FL().spoken(k.slice(k.indexOf(':') + 1)) + (last ? '.' : ',');
       else if (k.startsWith('rc:')) t = 'request clearance to ' + FL().city(k.slice(3)) + ',';
       else if (k.startsWith('ct:')) t = 'cleared to ' + FL().city(k.slice(3)) + ',';
       else if (k.startsWith('d:') || k.startsWith('df:')) { t = P[k][0]; digit = true; }

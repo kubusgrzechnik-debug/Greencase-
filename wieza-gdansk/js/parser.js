@@ -8,8 +8,8 @@
     jeden: '1', jedynka: '1', dwa: '2', dwojka: '2', trzy: '3', trojka: '3', cztery: '4', piec: '5', piatka: '5', szesc: '6', siedem: '7', osiem: '8', dziewiec: '9', dziesiec: '1 0', jedenascie: '1 1', dwanascie: '1 2' };
   const TENS = { twenty: '2', thirty: '3', forty: '4', fourty: '4', fifty: '5', sixty: '6', seventy: '7', eighty: '8', ninety: '9', dwadziescia: '2', trzydziesci: '3', czterdziesci: '4', piecdziesiat: '5' };
   const TEL = {   // możliwe zapisy znaków linii w rozpoznawaniu mowy
-    RYR: 'ryanair|ryan air|ryan|ryanairs|rya nair|rainier|ryr|rayanair|rayan air|rajaner|rajan er', WZZ: 'wizz air|wizzair|wiz air|wizair|whiz air|whizz air|wizz|wiz|whizz|wzz|with air|wizard|wizz sky|wizer', LOT: 'lot|lots|lott|lod|laut|load|lord|plot|lotu|lat',
-    KLM: 'klm|k l m|kay l m|kalem|kelem|royal dutch|ka el em', SAS: 'scandinavian|scandinavia|sas|s a s|scandinavians', NOZ: 'nordic|nordik|noz|norwegian|nor dick', DLH: 'lufthansa|luft hansa|lufthanza|dlh|hansa|loft hansa|lufthansa\'s', FIN: 'finnair|fin air|finn air|finair|fin|finnish air|finer', ICE: 'ice air|iceair|icelandair|ice', ENT: 'enter|enter air|ent|entera|center air', RSX: 'red sea|redsea|rsx|red c|red see'
+    RYR: 'ryanair|ryan air|ryan|ryanairs|rya nair|rainier|ryr|rayanair|rayan air|rajaner|rajan er|ryaner|rayaner|rianer|ryan eyre|ryan heir|ryanairze|ryanairem', WZZ: 'wizz air|wizzair|wiz air|wizair|whiz air|whizz air|wizz|wiz|whizz|wzz|with air|wizard|wizz sky|wizer|wizzer|wiser|wizz malta|wizz go|wis air|vis air|viz air|wiz er|wis er|with er|with her|wizz er|wizzairem', LOT: 'lot|lots|lott|lod|laut|load|lord|plot|lotu|lat|a lot|lotem|el o te',
+    KLM: 'klm|k l m|kay l m|kalem|kelem|royal dutch|ka el em|kl m|k lm|key lm|kaelem', SAS: 'scandinavian|scandinavia|sas|s a s|scandinavians|skandynawian|skandinavian|skandynejwian', NOZ: 'nordic|nordik|noz|norwegian|nor dick|nordyk|nor shuttle', DLH: 'lufthansa|luft hansa|lufthanza|dlh|hansa|loft hansa|lufthansa\'s|luftansa', FIN: 'finnair|fin air|finn air|finair|fin|finnish air|finer|fin er|thin air|finner', ICE: 'ice air|iceair|icelandair|ice|ais er|ajser|icer|ice er|iceland air|i start|i swear|i sir|eyes air|i sair|nice air', ENT: 'enter air|enterair|enter|ent|entera|center air|enter er', RSX: 'red sea|redsea|rsx|red c|red see|redsee|red si'
   };
   const fold = s => s.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const LETRE = NATO.map(([L, v]) => [L, new RegExp('\\b(?:' + v + ')\\b', 'g')]);
@@ -44,30 +44,93 @@
   const fold2 = s => s.replace(/@([A-Z])/g, '\u0001$1').split(/(\u0001[A-Z])/).map(p => p[0] === '\u0001' ? '@' + p[1] : fold(p)).join('');
   const lev = (a, b) => { const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[n]; };
 
-  /* rozpoznanie adresata; list = [{id, al, num}] */
-  function findCallsign(s, list) {
-    let best = null; const consider = (o) => { if (!best || o.score > best.score) best = o; };
-    for (const al in TEL) {
-      const mine = list.filter(a => a.al === al); if (!mine.length) continue; const re = new RegExp('\\b(?:' + TEL[al].split('|').sort((a, b) => b.length - a.length).join('|') + ')\\b((?: (?:\\d|to|for|too|ate|won))*)', 'g'); let m;
-      while ((m = re.exec(s))) {
-        if (al === 'LOT' && /^(lots|load|lord|lat|lod|laut|plot)$/.test(m[0].trim().split(' ')[0]) && !/\d/.test(m[1])) continue; if (al === 'ENT' && !/\d/.test(m[1])) continue; if (al === 'ICE' && m[0].trim() === 'ice') continue;
-        if (/(behind|the|landing|departing|following|to|od|za) $/.test(s.slice(0, m.index)) && !/\d/.test(m[1])) continue;
-        const dg = m[1].replace(/ (to|too)/g, ' 2').replace(/ for/g, ' 4').replace(/ ate/g, ' 8').replace(/ won/g, ' 1').replace(/\D/g, ''); let cand = [];
-        for (const a of mine) {
-          let sc = 0, used = dg.length;
-          if (dg.startsWith(a.num)) { sc = 1; used = a.num.length; } else if (dg.length >= 2 && a.num.endsWith(dg)) sc = .9; else if (dg.length >= 2 && a.num.endsWith(dg.slice(0, 2)) && dg.length > 3) { sc = .7; used = 2; }
-          else if (dg.length) { const d = dg.slice(0, a.num.length), L = lev(d, a.num); if (L === 1 && a.num.length >= 3) { sc = .8; used = d.length; } else if (L === 2 && a.num.length === 4 && mine.length === 1) { sc = .6; used = d.length; } else if (mine.length === 1) { sc = .45; used = Math.min(dg.length, 4); } } else sc = mine.length === 1 ? .7 : .3;
-          cand.push([sc, a, used]);
+  /* ---------- rozpoznanie adresata ----------
+     Rozpoznawanie mowy często myli nazwy linii ("Wizz Air" -> "with air", "this R", "wister"). Dlatego porównujemy brzmienie słów
+     z nazwami linii i jednocześnie numer lotu z samolotami na częstotliwości; wygrywa samolot, do którego pasuje całość. */
+  const SPOKEN = { RYR: 'Ryanair', WZZ: 'Wizz Air', LOT: 'LOT', KLM: 'KLM', SAS: 'Scandinavian', NOZ: 'Nordic', DLH: 'Lufthansa', FIN: 'Finnair', ICE: 'Iceair', RSX: 'Red Sea', ENT: 'Enter Air' };
+  const spoken = (al, num) => ((G.FLT && G.FLT.AIRL[al] && G.FLT.AIRL[al].tel) || SPOKEN[al] || al) + (num ? ' ' + num : '');
+  // uproszczony zapis brzmienia: spółgłoski w klasach, samogłoski jako jedna
+  function phon(t) {
+    return fold(t).replace(/[^a-z]/g, '').replace(/^x/, 'z').replace(/sch|sh|sz|tch|cz|ch/g, '5').replace(/ph/g, 'f').replace(/th/g, '8').replace(/dg|dz|dj/g, '5').replace(/ck/g, 'k').replace(/qu?/g, 'k').replace(/x/g, 'ks').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/wh/g, 'w').replace(/v/g, 'w').replace(/gh(?=t)/g, '').replace(/j/g, 'i').replace(/y/g, 'i').replace(/z/g, 's').replace(/[aeiou]+/g, 'a').replace(/(.)\1+/g, '$1');
+  }
+  const SIM2 = { 's5': .3, 's8': .4, 't8': .2, 'f8': .3, 'ts': .5, 't5': .5, 'dt': .2, 'd8': .3, 'ds': .6, 'fw': .4, 'bp': .2, 'gk': .2, 'lr': .4, 'lw': .45, 'mn': .4, 'w8': .6, 'dw': .6, 'bw': .5, 'pf': .5, 'ft': .6, 'kt': .55, 'hk': .5, 'g5': .4, 'd5': .5, 'rw': .6, 'nr': .7, 'nl': .7, 'fh': .5, 'k5': .5, 'fk': .7, 'pt': .6, 'ln': .7 };
+  const sub = (a, b) => a === b ? 0 : a === 'a' || b === 'a' ? 1 : SIM2[a + b] || SIM2[b + a] || .9;
+  const gap = c => c === 'a' ? .2 : c === 'h' ? .3 : /[tdnr]/.test(c) ? .5 : .65;
+  function pdist(a, b) { let p = [0]; for (let j = 0; j < b.length; j++) p[j + 1] = p[j] + gap(b[j]); for (let i = 0; i < a.length; i++) { const q = [p[0] + gap(a[i])]; for (let j = 0; j < b.length; j++) q[j + 1] = Math.min(p[j] + sub(a[i], b[j]), p[j + 1] + gap(a[i]), q[j] + gap(b[j])); p = q; } return p[b.length]; }
+  const plen = p => { let s = 0; for (const c of p) s += c === 'a' ? .35 : 1; return s; }, glen = p => { let s = 0; for (const c of p) s += gap(c); return s; };
+  // wzorce brzmienia nazw (także po polsku i z polskim akcentem)
+  const SOUND = { RYR: ['ryanair', 'rajaner', 'raianer'], WZZ: ['wizzair', 'wizer', 'wizz'], LOT: ['lot'], KLM: ['kaelem', 'keielem', 'klm'], SAS: ['scandinavian', 'skandynawian', 'sas', 'eseies'], NOZ: ['nordic', 'norwegian', 'norwedzian'], DLH: ['lufthansa', 'lufthanza'], FIN: ['finnair', 'finer'], ICE: ['iceair', 'aiser', 'icelandair'], RSX: ['redsea', 'redsi'], ENT: ['enterair', 'enter'] };
+  const VAR = {}; for (const k in SOUND) VAR[k] = SOUND[k].map(phon).map(p => [p, glen(p)]);
+  const ALIAS = {}; for (const k in TEL) for (const a of TEL[k].split('|')) ALIAS[a.replace(/[^a-z]/g, '')] = k;
+  const nameMemo = new Map();
+  function nameCost(al, words) {   // 0 = nazwa brzmi dokładnie tak, 1 = nie pasuje
+    const w = words.join('').replace(/air(?:owi|em|a|ze|u)$/, 'air').replace(/^lot(?:owi|em|u)$/, 'lot').replace(/^klmowi$|^klmem$/, 'klm').replace(/^lufthans(?:ie|y|e|a)$/, 'lufthansa'); if (!w) return 1; if (ALIAS[w] === al) return 0; const key = al + w; if (nameMemo.has(key)) return nameMemo.get(key); const p = phon(w); let b = 1; if (p) for (const [v, n] of VAR[al] || []) b = Math.min(b, 1.2 * pdist(p, v) / (n + glen(p))); b = Math.min(1, b + (ALIAS[w] ? .25 : 0)); if (nameMemo.size > 4000) nameMemo.clear(); nameMemo.set(key, b); return b;
+  }
+  /* cyfry, także zapisane słowem albo słowem podobnym do cyfry */
+  const NUMW = { zero: 0, ziro: 0, oh: 0, o: 0, one: 1, won: 1.2, want: 1.3, wan: 1.1, two: 2, to: 2.15, too: 2.15, tu: 2.1, do: 2.25, three: 3, tree: 3, free: 3.15, fee: 3.3, fri: 3.1, v: 3.4, four: 4, for: 4.15, fore: 4.15, fower: 4, five: 5, fife: 5, fine: 5.3, six: 6, sex: 6.2, sicks: 6.1, shix: 6.2, sheets: 6.35, sheet: 6.35, shifts: 6.35, sits: 6.3, seeks: 6.3, seven: 7, eight: 8, ate: 8.15, aid: 8.3, hate: 8.3, nine: 9, niner: 9, nina: 9.1, noi: 9.3, najn: 9, line: 9.4, ten: '10', eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+    jeden: 1, jedynka: 1, dwa: 2, dwojka: 2, trzy: 3, trojka: 3, cztery: 4, czworka: 4, piec: 5, piatka: 5, szesc: 6, szostka: 6, siedem: 7, siodemka: 7, osiem: 8, osemka: 8, dziewiec: 9, dziewiatka: 9, dziesiec: '10', jedenascie: '11', dwanascie: '12', trzynascie: '13', czternascie: '14', pietnascie: '15', szesnascie: '16', siedemnascie: '17', osiemnascie: '18', dziewietnascie: '19' };
+  const TENW = { twenty: 2, thirty: 3, forty: 4, fourty: 4, fifty: 5, sixty: 6, seventy: 7, eighty: 8, ninety: 9, dwadziescia: 2, trzydziesci: 3, czterdziesci: 4, piecdziesiat: 5, szescdziesiat: 6, siedemdziesiat: 7, osiemdziesiat: 8, dziewiecdziesiat: 9 };
+  const FILL = /^(?:and|hundred|thousand|tysiac|tysiace|tysiecy|set|e|er|uh|um|eh|yyy|eee)$/;
+  // słowa, na których znak wywoławczy na pewno się kończy
+  const STOP = /^(?:runway|cleared|clear|taxi|taxing|taxiing|hold|holding|contact|monitor|push|pushback|start|startup|lineup|continue|goaround|go|wind|qnh|squawk|via|climb|descend|stand|gate|vacate|standby|give|follow|behind|expedite|report|expect|information|heading|speed|tower|ground|approach|good|hello|bye|roger|affirm|affirmative|negative|confirm|say|stop|turn|facing|readback|correct|cancel|return|decimal|feet|knots|degrees|pas|zezwalam|zgoda|koluj|zajmij|czekaj|zatrzymaj|kontynuuj|ustap|odejdz|przejdz|kontakt|wypychanie|uruchomienie|stanowisko|wiatr|dzien|dobry|witam|prosze|alfa|alpha|bravo|charlie|delta|echo|foxtrot|golf|hotel|india|juliett?|kilo|lima|mike|november|oscar|papa|quebec|romeo|sierra|tango|uniform|victor|whiske?y|xray|yankee|zulu|time|slot time|minutes|miles|report|maximum|visibility|temperature|departure|przez|punktu|wieza)$/;
+  const LEAD = /^(?:gdansk|dansk|gdynia|tower|ground|wieza|ok|okay|yes|and|uh|um|er|eh|well|now|hello|hi|good|morning|afternoon|evening|day|dzien|dobry|witam|czesc|station|calling|a|e|the|is|so)$/;
+  const NUMCTX = /^(?:squawk|qnh|decimal|runway|heading|stand|gate|level|altitude|speed|point|kod|pas|wind|time|stanowisko|wieza|tower|ground|approach|maximum|minus|in)$/;
+  function units(raw) {
+    const U = [], re = /[\p{L}']+|\d/gu; let m; const push = (o, m, n) => U.push(Object.assign({ a: m.index, b: m.index + m[0].length, n }, o));
+    while ((m = re.exec(raw))) {
+      const c = m[0]; if (/\d/.test(c)) { push({ d: c, c: 0 }, m, U.length); continue; } const w = fold(c.replace(/'/g, '')); if (!w) continue;
+      const v = Object.prototype.hasOwnProperty.call(NUMW, w) ? NUMW[w] : undefined;
+      if (typeof v === 'string') { push({ w, d: v[0], c: 0, hd: true }, m); push({ w: '', d: v[1], c: 0 }, m); } else if (v !== undefined) push({ w, d: String(Math.floor(v)), c: +(v % 1).toFixed(2) }, m);
+      else if (Object.prototype.hasOwnProperty.call(TENW, w)) { push({ w, d: String(TENW[w]), c: 0, ten: true }, m); } else push({ w }, m);
+    }
+    for (let i = 0; i < U.length; i++) if (U[i].ten) { const n = U[i + 1]; if (!(n && n.d && n.d !== '0' && !n.hd && n.w)) U.splice(i + 1, 0, { w: '', d: '0', c: 0, a: U[i].a, b: U[i].b }); }
+    for (const u of U) { u.p = u.w ? phon(u.w) : ''; if (/^\d$/.test(u.d || '') && !u.w && u.a > 0 && raw[u.a - 1] === '.' && /\d/.test(raw[u.a - 2] || '')) u.dot = true; }
+    return U;
+  }
+  const DW = [['sara', 0], ['wan', 1], ['ta', 2], ['8ra', 3], ['fra', 3], ['far', 4], ['faw', 5], ['saks', 6], ['sawan', 7], ['at', 8], ['nan', 9]];
+  const dMemo = new Map();
+  function dcost(u, d) {   // jak bardzo jednostka różni się od cyfry d
+    if (u.d !== undefined) { if (u.d === d) return u.c; if (!u.w) return 1; } if (!u.p) return 1; const k = u.p + d; let c = dMemo.get(k); if (c === undefined) { c = 1; for (const [p, x] of DW) if (String(x) === d) c = Math.min(c, .3 + pdist(u.p, p) / Math.max(1.5, plen(p)) * .8); dMemo.set(k, c); if (dMemo.size > 4000) dMemo.clear(); } return Math.min(1, c);
+  }
+  /* koszt dopasowania numeru od jednostki i; part = wypowiedź jeszcze trwa */
+  function numMatch(U, i, num, part) {
+    const L = num.length, M = Math.min(U.length - i, L + 4); let best = null; const first = [0]; for (let j = 1; j <= L; j++) first[j] = j <= L - 2 ? .3 + .08 * (j - 1) : .3 + .75 * j; let p = first; let real = 0;
+    for (let k = 0; k < M; k++) {
+      const u = U[i + k]; if (u.d === undefined && (STOP.test(u.w) || u.w.length > 9)) break; if (u.d !== undefined) real++;
+      const sk = u.d !== undefined && (!u.w || u.c < .1) ? .85 : FILL.test(u.w) ? .05 : u.d !== undefined ? .5 : .55; const q = [p[0] + sk + (k ? 0 : .2)];
+      for (let j = 1; j <= L; j++) q[j] = Math.min(p[j - 1] + dcost(u, num[j - 1]), p[j] + sk, q[j - 1] + .75);
+      p = q; let c = p[L]; const nx = U[i + k + 1]; if (nx && !nx.w && nx.d !== undefined && nx.a === u.b && !u.w) c += .3; if (real && (!best || c < best.c - 1e-9)) best = { c, to: i + k + 1 };
+      if (part && real && i + k + 1 === U.length) for (let j = 1; j < L; j++) { const cp = p[j] + .06 * (L - j); if (!best || cp < best.c) best = { c: cp, to: i + k + 1 }; }
+    }
+    return best;
+  }
+  /* szuka znaku wywoławczego; zwraca {id, score, a, b} (zakres w tekście), {ambiguous} albo null */
+  function hear(raw, list, part) {
+    const U = units(raw), n = U.length; if (!n || !list.length) return null; const all = []; const als = [...new Set(list.map(a => a.al))]; const low = fold(raw.replace(/ł/g, 'l').replace(/Ł/g, 'L'));
+    const lead = i => { for (let k = 0; k < i; k++) if (!(U[k].w && LEAD.test(U[k].w))) return false; return true; }; const w = k => U[k] ? U[k].w || '' : '';
+    for (let i = 0; i < n; i++) {
+      if (U[i].d !== undefined && !U[i].w && i && U[i - 1].d !== undefined && !U[i - 1].w && U[i - 1].b === U[i].a) continue;           // środek liczby
+      if (U[i].d === undefined && STOP.test(w(i))) continue; const pv = w(i - 1), at0 = lead(i);
+      const mention = /^(?:behind|the|landing|departing|arriving|following|follow|after|to|za|od|number|traffic)$/.test(pv) && !at0; if (NUMCTX.test(pv) || (NUMCTX.test(w(i - 2)) && /^(?:is|code|the|to|nr|number)$/.test(pv))) continue;
+      for (let j = i; j <= Math.min(n, i + 4); j++) {   // [i, j) = nazwa, od j numer
+        if (j > i && STOP.test(w(j - 1)) && U[j - 1].d === undefined && !(j === i + 2 && ALIAS[w(i) + w(i + 1)])) break; const nm = []; let dig = 0; for (let k = i; k < j; k++) { if (U[k].w && !(U[k].d !== undefined && U[k].c < .1)) nm.push(U[k].w); else dig++; } if (dig > 3 || (j > i && !nm.length)) continue; const nx = U[j]; if (!nx) continue;
+        if (nx.d === undefined && !FILL.test(nx.w) && j > i && !(U[j + 1] && U[j + 1].d !== undefined)) continue; const nc = {}; for (const al of als) nc[al] = nm.length ? Math.min(1, nameCost(al, nm) + dig * .18) : 1;
+        for (const a of list) {
+          const r = numMatch(U, j, a.num, part); if (!r) continue; const kn = a.num.length < 4 ? 1.2 : 1; const dcnt = U.slice(j, r.to).filter(u => u.d !== undefined).length; if (dcnt < 2 && !part) continue;
+          const q = nc[a.al]; if (q > .6 ? !(r.c <= .05 && (dcnt >= 4 || (dcnt >= 3 && (at0 || r.to >= n)))) && !(at0 && r.c <= .3 && dcnt >= 3) : r.c > 1.65 || q > (r.c <= .3 ? .6 : r.c <= .75 ? .5 : r.c <= 1.1 ? .3 : .16)) continue;
+          let s = 1 - .2 * r.c * kn - .25 * nc[a.al]; if (mention) s -= .36; else if (!at0) s -= r.to >= n ? .02 : .06; all.push({ s, a, i, j, to: r.to, nc: nc[a.al], c: r.c, whole: dcnt >= a.num.length });
         }
-        cand.sort((x, y) => y[0] - x[0]); if (cand[0][0] < .45) { consider({ score: .3, ambiguous: mine.map(a => a.id), from: m.index, to: m.index + m[0].length }); continue; }
-        if (cand[1] && cand[1][0] === cand[0][0] && cand[0][0] < 1) { consider({ score: .35, ambiguous: cand.filter(c => c[0] === cand[0][0]).map(c => c[1].id), from: m.index, to: m.index + m[0].length }); continue; }
-        // koniec dopasowania po odpowiedniej liczbie cyfr
-        let end = m.index + m[0].length - m[1].length, k = 0; const rest = m[1]; for (let i = 0; i < rest.length && k < cand[0][2]; i++) { end++; if (rest[i] !== ' ' && (rest[i + 1] === ' ' || rest[i + 1] === undefined)) k++; }
-        consider({ score: cand[0][0] + (m.index < 3 ? .02 : 0), id: cand[0][1].id, from: m.index, to: end });
       }
     }
-    if (!best || best.score < .5) for (const a of list) if (a.num.length >= 3) { const t = a.num.split('').join(' '), i = (' ' + s + ' ').indexOf(' ' + t + ' '); if (i >= 0 && !/(qnh|squawk|decimal|\.) $/.test(s.slice(0, i))) consider({ score: .75, id: a.id, from: i, to: i + t.length }); }
-    return best;
+    // sama nazwa linii, bez numeru
+    for (let i = 0; i < Math.min(n, 5); i++) for (let j = i + 1; j <= Math.min(n, i + 3); j++) {
+      if (U.slice(i, j).some(u => !u.w)) break; const al = ALIAS[U.slice(i, j).map(u => u.w).join('')]; if (!al || !als.includes(al) || !lead(i)) continue; const wd = U.slice(i, j).map(u => u.w).join(' '), nxd = U[j] && U[j].d !== undefined && !(U[j].w && U[j].c);
+      if (/^(?:load|lord|lat|lod|laut|plot|lots|slot|ice|enter|with air|fin|finer)$/.test(wd) && !(wd === 'with air' || wd === 'finer')) continue; if (nxd) { continue; } const mine = list.filter(a => a.al === al); if (mine.length === 1) all.push({ s: .7, a: mine[0], i, to: j, nc: 0, c: 0, bare: true }); else all.push({ s: .35, amb: mine.map(a => a.id), i, to: j });
+    }
+    if (!all.length) return null; all.sort((x, y) => y.s - x.s || x.i - y.i); const b = all[0]; const span = x => ({ a: U[x.i].a, b: U[x.to - 1].b, nb: x.j > x.i ? U[x.j].a : U[x.i].a, whole: !!x.whole, i: x.i }); if (b.amb) return Object.assign({ score: b.s, ambiguous: b.amb }, span(b));
+    const per = new Map(); for (const x of all) if (x.a && (!per.has(x.a.id) || per.get(x.a.id).s < x.s)) per.set(x.a.id, x); const o = [...per.values()].filter(x => x.a.id !== b.a.id && Math.abs(x.i - b.i) <= 2 && b.s - x.s < .045);
+    if (b.s < .64) return b.nc < .3 && !b.bare ? Object.assign({ score: .3, ambiguous: list.filter(a => a.al === b.a.al).map(a => a.id) }, span(b)) : null;
+    if (o.length && b.s < .985) return Object.assign({ score: .35, ambiguous: [b.a.id].concat(o.map(x => x.a.id)) }, span(b)); return Object.assign({ score: Math.min(1, b.s), id: b.a.id, al: b.a.al, num: b.a.num, bare: !!b.bare }, span(b));
   }
   const SIDN = [['DEXIR', /\bde[xk]\w*|\bdegs?\w*r\b|\btexer\b|\bdeck sir\b/], ['IRLUN', /\birl\w*|\bir ?l[ou]+n\b|\bearl\w*|\bear ?l\w+|\birish\b|\bhere ?loon\b|\bear ?loon\b/], ['NIKMI', /\bni[ck]k?\w*|\bnick me\b|\bnik me\b|\bmcme\b/], ['VAPOS', /\bvap\w*|\bwap\w*|\bvappo\w*|\bbap+os\b/], ['VIZAN', /\bvi[sz]+\w*|\bvision\b|\bwi[sz]an\b|\bviz an\b/]];
   const num = m => m.replace(/\D/g, '');
@@ -151,14 +214,49 @@
   function parse(raw, ctx) {
     const parts = String(raw).split(/\bbreak[ ,]+break\b|\bbreak\b/i).filter(p => p.trim()); if (parts.length > 1) return parts.map(p => parse1(p, ctx)); return [parse1(raw, ctx)];
   }
-  function parse1(raw, ctx) {
-    let s = norm(raw); const r = { raw, norm: s, id: null, conf: 0, assumed: false, cmds: [] };
-    s = s.replace(/^(?:gdansk|dansk|the)? ?(?:tower|ground|wieza)\b(?= )/, '').trim();
-    const cs = findCallsign(s, ctx.list || []); let body = s;
-    if (cs && cs.id) { r.id = cs.id; r.conf = cs.score; body = (s.slice(0, cs.from) + ' ' + s.slice(cs.to)).replace(/\s+/g, ' ').trim(); }
-    else if (cs && cs.ambiguous) { r.ambiguous = cs.ambiguous; body = (s.slice(0, cs.from) + ' ' + s.slice(cs.to)).replace(/\s+/g, ' ').trim(); const pick = ctx.selected && cs.ambiguous.includes(ctx.selected) ? ctx.selected : (ctx.waiting || []).find(w => cs.ambiguous.includes(w)); if (pick) { r.id = pick; r.conf = .5; r.assumed = true; } }
-    if (!r.id) { if (ctx.selected) { r.id = ctx.selected; r.assumed = true; r.conf = .4; } else if (ctx.waiting && ctx.waiting.length === 1) { r.id = ctx.waiting[0]; r.assumed = true; r.conf = .4; } }
-    r.body = body; r.cmds = commands(body, ctx); return r;
+  /* ---------- naprawa poleceń po brzmieniu ---------- */
+  const RAWFIX = [
+    [/\b(?:cold|code|hot|halt|hoard|hold(?:ing)?|hole|holt|hall|told|gold|whole|hope|holds)[\s,-]+(?:position|positions|possession|petition)\b/gi, 'hold position'],
+    [/\b(?:hoarding|holden|holdin|hording|olding|colding|boarding|holding)[\s,-]+(?:point|points|pointe|paint|pint)\b/gi, 'holding point'],
+    [/\bholding point[\s,]+(?:of|off|f|l|elf|half|half a|alva|alf|elfa|alfa|alpha|a|h?alpha)[\s,-]*(?:0\s*)?(one|won|1|two|2|three|3)\b/gi, (m, d) => 'holding point A' + ({ one: 1, won: 1, two: 2, three: 3 }[d.toLowerCase()] || d)],
+    [/\b(?:annoy|annoi|anno|danle|runaway|run away|rain way|rainway|run way|ran way|one way|runaways?|runways)[\s,]*(29|11|two nine|two niner|one one)\b/gi, 'runway $1'],
+    [/\btaxi(?:ing)?[\s,]+(?:(?:to|too|two|2|the)[\s,]+)?(?:the )?(?:distant|distance|stant|stunt|stent|stan|stance|stands|standard|stamp|tent|test|instant|station|extend|dystans|stend)[\s,.]+(?=\d|one|two|three|four|five|six|to|feet|for)/gi, 'taxi to stand '],
+    [/\bcontinu(?:o|ed|es|ing|al|ally|a|er)[\s,]+(taxi|taxis|taxiing)\b/gi, 'continue taxi'], [/\brunway (?:209|2-?9-?9)\b/gi, 'runway 29'], [/\b(runway (?:29|11))\d{1,2}[\s,]+(to land|for take-?off)\b/gi, '$1 cleared $2']
+  ];
+  const fixRaw = t => { for (const [re, to] of RAWFIX) t = t.replace(re, to); return t; };
+  // A = tylko przylot, D = tylko odlot
+  const PHRASES = ['A cleared to land', 'D cleared for take-off', '- hold position', '- continue taxi', 'A continue approach', 'D line up and wait', 'A go around', 'D push-back and start-up approved', 'D start-up approved', 'D push-back approved', '- contact Tower', '- contact Ground', '- contact Approach', 'D taxi to holding point', '- taxi to stand', '- give way to the', 'D readback correct', 'D cancel take-off'].map(x => { const t = x.slice(2), p = phon(t.replace('take-off', 'takeoff')); return { t, p, g: glen(p), dir: x[0] }; });
+  /* zamienia najlepiej brzmiący fragment na standardową frazę; używane tylko, gdy z tekstu nie wyszło żadne polecenie */
+  function repair(t, dir) {
+    const U = units(t), rw = /\brunway (?:29|11|two nine|two niner|one one)\b/i.test(t); let b = null; for (let i = 0; i < U.length; i++) { let w = ''; for (let j = i; j < Math.min(U.length, i + 6); j++) { if (!U[j].w) break; w += U[j].w; const p = phon(w); if (p.length < 4) continue; const g = glen(p); for (const f of PHRASES) { if (dir && f.dir !== '-' && f.dir !== dir) continue; const c = 1.2 * pdist(p, f.p) / (g + f.g); if (c <= (f.g <= 3.6 ? .2 : dir && f.t === 'cleared to land' ? (rw ? .4 : .36) : rw && dir && f.dir === dir ? .36 : .3) && (!b || c < b.c - 1e-9)) b = { c, t: f.t, a: U[i].a, b: U[j].b }; } } }
+    return b ? t.slice(0, b.a) + b.t + t.slice(b.b) : t;
   }
-  G.PARSER = { norm, parse, findCallsign, commands, TEL };
+  const WEAK = /^(?:NEG|ROGER|AFFIRM|GREET|BYE|APPROVED|DISREG|WIND)$/;
+
+  /* nazwy linii w zdaniach o innym ruchu: "behind the landing with air", "give way to the brian air" */
+  const TRIG = /^(?:way|behind|after|follow|following|ustap|za)$/, TSKIP = /^(?:to|the|a|landing|departing|arriving|next|company|priority|ladujacym|startujacym|two|jest)$/, TYPEW = /^(?:boeing|airbus|embraer|ejet|jet|traffic|aircraft|plane|me|samolot|samolotem|ruch)/;
+  function mentions(t, als) {
+    if (!als.length) return t; const U = units(t); for (let i = 0; i < U.length; i++) {
+      if (!U[i].w || !TRIG.test(U[i].w)) continue; let k = i + 1; while (U[k] && U[k].w && TSKIP.test(U[k].w)) k++; if (!U[k] || !U[k].w || TYPEW.test(U[k].w)) continue; let b = null;
+      for (let j = k + 1; j <= Math.min(U.length, k + 3); j++) { if (!U[j - 1].w || STOP.test(U[j - 1].w)) break; const w = U.slice(k, j).map(u => u.w); for (const al of als) { const c = nameCost(al, w); if (!b || c < b.c - 1e-9 || (Math.abs(c - b.c) < 1e-9 && j > b.j && c < .05)) b = { c, al, j }; } }
+      if (b && b.c <= .3) return t.slice(0, U[k].a) + spoken(b.al) + mentions(t.slice(U[b.j - 1].b), als);
+    } return t;
+  }
+  const names = l => [...new Set((l || []).map(a => a.al))];
+  /* napis do pokazania w trakcie mówienia: od razu z właściwą nazwą linii */
+  function live(raw, list) { const h = hear(raw, list || [], true); if (!h || !h.id || h.score < .72) return raw; const cut = !h.bare && h.whole ? h.b : h.nb; return raw.slice(0, h.a) + spoken(h.al, !h.bare && h.whole ? h.num : '') + (h.bare || h.whole ? '' : ' ') + raw.slice(cut).replace(/^\s+/, x => h.bare || h.whole ? x : ''); }
+
+  function parse1(raw, ctx) {
+    const list = ctx.list || [], als = names(ctx.all && ctx.all.length ? ctx.all : list), t = fixRaw(String(raw).trim()), r = { raw, text: t, norm: '', id: null, conf: 0, assumed: false, cmds: [] };
+    const h = hear(t, list); let L = t, R = '', mid = '';
+    if (h) { L = t.slice(0, h.a); R = t.slice(h.b); mid = t.slice(h.a, h.b); }
+    L = mentions(L, als); R = mentions(R, als);
+    if (h && h.id) { r.id = h.id; r.conf = h.score; mid = spoken(h.al, h.num); if (/^\s*[\p{L}\d]/u.test(R) && !L.trim()) R = ',' + (/^\s/.test(R) ? '' : ' ') + R; }
+    else if (h && h.ambiguous) { r.ambiguous = h.ambiguous; const pick = ctx.selected && h.ambiguous.includes(ctx.selected) ? ctx.selected : (ctx.waiting || []).find(w => h.ambiguous.includes(w)); if (pick) { r.id = pick; r.conf = .5; r.assumed = true; } }
+    if (!r.id) { if (ctx.selected) { r.id = ctx.selected; r.assumed = true; r.conf = .4; } else if (ctx.waiting && ctx.waiting.length === 1) { r.id = ctx.waiting[0]; r.assumed = true; r.conf = .4; } }
+    const body = (x, y) => norm(x + ' ' + y).replace(/^(?:gdansk|dansk|the)? ?(?:tower|ground|wieza)\b(?= )/, '').trim(); r.body = body(L, R); r.cmds = commands(r.body, ctx);
+    if (!r.cmds.some(c => !WEAK.test(c.c)) && (r.id || h)) { const dir = (list.find(x => x.id === r.id) || {}).dir, L2 = L.trim() ? repair(L, dir) : L, R2 = L2 !== L ? R : repair(R, dir); if (L2 !== L || R2 !== R) { const b2 = body(L2, R2), c2 = commands(b2, ctx); if (c2.some(c => !WEAK.test(c.c))) { L = L2; R = R2; r.body = b2; r.cmds = c2; r.fixed = true; } } }
+    r.text = (L + mid + R).replace(/\s+/g, ' ').replace(/ ,/g, ',').trim(); r.text = r.text.charAt(0).toUpperCase() + r.text.slice(1); r.norm = norm(r.text); return r;
+  }
+  G.PARSER = { norm, parse, hear, live, spoken, nameCost, repair, commands, TEL };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
