@@ -2,7 +2,7 @@
    Mikrofon jest otwarty przez cały dyżur, więc pierwsze słowo po wciśnięciu przycisku nie ginie. */
 (function (G) {
   'use strict';
-  const VER = G.ASSET_VER || '', L = { state: 'off', models: {}, recs: {}, sig: {}, at: {}, mic: null, pct: 0, onState: null, ctx: null, level: 0 };
+  const VER = G.MODEL_VER || G.ASSET_VER || '', L = { state: 'off', models: {}, recs: {}, sig: {}, at: {}, mic: null, pct: 0, onState: null, ctx: null, level: 0 };
   L.can = () => !!(G.WebAssembly && G.Worker && G.indexedDB && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (G.AudioContext || G.webkitAudioContext)) && G.MODELS !== false && !!G.MODELS;
   const set = (s, t) => { L.state = s; L.note = t || ''; if (L.onState) L.onState(s, t); };
   let lib = null; const script = () => lib || (lib = new Promise((ok, no) => { if (G.Vosk) return ok(); const s = document.createElement('script'); s.src = G.MODELS + 'vosk.js' + VER; s.onload = () => G.Vosk ? ok() : no(new Error('vosk')); s.onerror = () => { lib = null; no(new Error('vosk.js')); }; document.head.append(s); }));
