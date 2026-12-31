@@ -3,8 +3,10 @@ WIEŻA GDAŃSK – SYMULATOR ATC: ŹRÓDŁA I LICENCJE
 Symulator służy do nauki i zabawy. Nie wolno go używać do prawdziwej nawigacji. Nie jest związany z lotniskiem ani z PAŻP.
 
 DANE
-Układ płyty, częstotliwości, SID i STAR: AIP Polska oraz mapy lotniska EPGD.
-Loty: tablica przylotów i odlotów lotniska Gdańsk z 31.12.2026.
+Układ płyty, częstotliwości, SID, STAR i punkty VFR: AIP Polska oraz mapy lotniska EPGD.
+Loty: tablica przylotów i odlotów lotniska Gdańsk z dni 30.12.2026–2.01.2027. Czwartek odtwarza tablicę z 31.12.2026,
+w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Loty VFR i ich znaki rejestracyjne są wymyślone.
+Stanowiska postojowe: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i obraz z kamer lotniska.
 Pierwsza depesza METAR: EPGD, 31.12.2026, 06:00 UTC.
 
 GŁOSY
@@ -12,6 +14,12 @@ Wygenerowane modelami Piper (repozytorium rhasspy/piper-voices).
 Angielskie głosy pilotów pochodzą z modelu nauczonego na CSTR VCTK Corpus (Yamagishi, Veaux, MacDonald; University of Edinburgh),
 licencja Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/ . Nagrania pocięto i dodano efekt radia.
 Pozostałe głosy pilotów: modele na zbiorach udostępnionych jako CC0. Głos ATIS: model na nagraniach LibriVox (domena publiczna).
+
+ROZPOZNAWANIE MOWY
+Vosk (Alpha Cephei Inc.) w wersji dla przeglądarki: vosk-browser 0.0.8, autor Ciaran O'Reilly. Licencja Apache 2.0.
+Modele vosk-model-small-en-us-0.15 i vosk-model-small-pl-0.22 (Alpha Cephei Inc.), licencja Apache 2.0.
+Zmiany w modelach: słownik ograniczono do korespondencji radiowej, dodano wymowy, macierze zapisano w 8 bitach.
+Tekst licencji: mowa/LICENSE.txt . Rozpoznawanie działa w przeglądarce, nagrania głosu nie są nigdzie wysyłane.
 
 KROJE PISMA
 B612 Mono (podzbiór znaków, zero przekreślone) i Fira Sans, licencja SIL Open Font License 1.1. Teksty licencji poniżej.
