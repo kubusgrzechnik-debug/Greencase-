@@ -6,16 +6,18 @@ DANE
 Układ płyty, częstotliwości, SID, STAR i punkty VFR: AIP Polska oraz mapy lotniska EPGD.
 Loty: tablica przylotów i odlotów lotniska Gdańsk z dni 30.12.2026–2.01.2027. Czwartek odtwarza tablicę z 31.12.2026,
 w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Loty VFR i ich znaki rejestracyjne są wymyślone.
+Znaki wywoławcze linii: baza vradarserver/standing-data (github.com/vradarserver/standing-data), licencja CC0, stan z 1.01.2027. Do każdego połączenia przypisano
+jeden albo dwa znaki, z którymi na tej trasie latają samoloty tej linii.
+Zwroty VFR: Podręcznik radiotelefonii (ULC, Dz. Urz. ULC 2016 poz. 216, zał. 1).
 Stanowiska postojowe: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i obraz z kamer lotniska.
 Pierwsza depesza METAR: EPGD, 31.12.2026, 06:00 UTC.
 Plany lotu: linia, numer i kierunek z tablicy lotniska. Trasy, poziomy, paliwo i liczbę osób układa symulator. Nazwy punktów nawigacyjnych
 na przykładowych trasach wybrano na podstawie danych x-plane-navdata (GPL v3, github.com/mcantsin/x-plane-navdata) i OurAirports (domena publiczna).
 
 GŁOSY
-Wygenerowane modelami Piper (repozytorium rhasspy/piper-voices).
-Angielskie głosy pilotów pochodzą z modelu nauczonego na CSTR VCTK Corpus (Yamagishi, Veaux, MacDonald; University of Edinburgh),
-licencja Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/ . Nagrania pocięto i dodano efekt radia.
-Pozostałe głosy pilotów: modele na zbiorach udostępnionych jako CC0. Głos ATIS: model na nagraniach LibriVox (domena publiczna).
+Głosy pilotów są wygenerowane komputerowo, nie są nagraniami ludzi. Model: Supertonic 3 (Supertone Inc., kod na licencji MIT, wagi na licencji OpenRAIL-M),
+uruchomiony programem sherpa-onnx (Apache 2.0). Głosy zmieszano z gotowych stylów modelu, akcenty pochodzą z ustawienia języka.
+Nagrania pocięto, a strona dodaje do nich efekt radia. Głos ATIS: model Piper (rhasspy/piper-voices) na nagraniach LibriVox (domena publiczna).
 
 ROZPOZNAWANIE MOWY
 Vosk (Alpha Cephei Inc.) w wersji dla przeglądarki: vosk-browser 0.0.8, autor Ciaran O'Reilly. Licencja Apache 2.0.

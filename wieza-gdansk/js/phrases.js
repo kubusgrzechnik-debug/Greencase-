@@ -263,33 +263,49 @@ sid:VIZAN2B|VIZAN 2B departure,|Vizzan two bravo departure,
   DIG.forEach((w, i) => { P['d:' + i] = ['' + i, w + ',']; P['df:' + i] = ['' + i, w + '.']; });
   for (let i = 1; i <= 7; i++) P['tw:A' + i] = ['A' + i + ',', 'Alfa ' + DIG[i] + ','];
   'B C D E F G H J K L M N R W'.split(' ').forEach(L => { P['tw:' + L] = [L + ',', LET[L.charCodeAt(0) - 65] + ',']; });
-  const spell = n => String(n).split('').map(c => DIG[+c]).join(' ');
+  const spell = n => String(n).split('').map(c => /\d/.test(c) ? DIG[+c] : LET[c.charCodeAt(0) - 65] || '').join(' ');
+  /* dwie cyfry jednym tchem (kod, QNH, kurs) i całe wysokości, żeby liczby nie brzmiały jak sklejone */
+  for (let i = 0; i < 100; i++) { const n = String(i).padStart(2, '0'); P['p:' + n] = [n, spell(n) + ',']; }
+  const TH = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner', 'one zero'];
+  for (let f = 500; f <= 10000; f += f < 5000 ? 500 : 1000) { const h = f % 1000 ? ' five hundred' : ''; P['ft:' + f] = [f + ' feet,', (f < 1000 ? 'five hundred' : TH[Math.floor(f / 1000)] + ' thousand' + h) + ' feet,']; }
+  /* chrząknięcia, zawahania i poprawki: pilot szuka słowa albo myli się i mówi jeszcze raz */
+  for (const [k, t, v] of [['uh', 'uh,'], ['um', 'um,'], ['and', 'and, uh,', 'and uh,'], ['ok', 'okay,'], ['so', 'so, uh,', 'so uh,'], ['br', '', '<breath>'], ['sorry', 'sorry,'], ['corr', 'correction,'], ['one', 'one moment,'], ['er', 'er,']]) P['h:' + k] = [t, v || t];
   '3 4 5 6 7 8 9 10 11 12 13 20 21 22 23 24 25 26 27 28 30 31 32 33 34 35 36 37 38 40 41 42 43 44 45 50 51 60 61 62 80 81'.split(' ').forEach(n => { P['st:' + n] = ['stand ' + n + ',', 'stand ' + spell(n) + ',']; });
   for (let i = 2; i <= 14; i++) P['mi:' + i] = [i + ' miles,', (i < 10 ? DIG[i] : ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen'][i - 10]) + ' miles,'];
 
+  /* częste zestawienia nagrane w całości; przy składaniu wypowiedzi mają pierwszeństwo przed pojedynczymi frazami */
+  const J = {}; const join = (ks, v) => { const id = 'j:' + ks.join('+'); P[id] = ['', v]; (J[ks[0]] = J[ks[0]] || []).push(ks); }; const say = k => P[k][1].replace(/,$/, '');
+  for (const e of 'A1 B C D E F G H'.split(' ')) { const k = 'tw:' + e; if (!P[k]) continue; join(['vac_via', k], 'runway vacated via ' + say(k) + ','); join(['wvac', k], 'will vacate via ' + say(k) + ','); }
+  for (const k in P) if (/^st:/.test(k)) join(['taxi_to', k], 'taxi to ' + say(k) + ',');
+  for (const [t, r] of [['A1', '29'], ['A2', '29'], ['B', '29'], ['C', '29'], ['H', '11']]) { join(['taxi_hp', 'tw:' + t, 'rw' + r], 'taxi to holding point ' + say('tw:' + t) + ', ' + P['rw' + r][1]); join(['hp', 'tw:' + t], 'holding point ' + say('tw:' + t) + ','); }
+  for (const f of [3000, 4000, 5000, 6000]) join(['climb', 'alt', 'ft:' + f], 'climb altitude ' + P['ft:' + f][1]);
+  for (const k of ['t_ryr', 't_wzz', 't_lot', 't_klm', 't_boe', 't_air', 't_emb', 't_tfc']) join(['beh_land', k], 'behind the landing ' + P[k][1]);
   const isDyn = k => /^(cs|csf|rc|ct|to):/.test(k);
-  const FL = () => G.FLT;
+  const FL = () => G.FLT; P['h:-'] = ['', '']; const HPL = { 'h:uh': 'yyy,', 'h:um': 'eee,', 'h:er': 'eee,', 'h:and': 'i, yyy,', 'h:ok': 'dobra,', 'h:so': 'to znaczy,', 'h:sorry': 'przepraszam,', 'h:corr': 'poprawka,', 'h:one': 'chwileczkę,' };
+  /* kobiecy głos: „gotowa”, „przyjęłam” */
+  const FEM = /^vp2$/, fem = t => t.replace(/rzyjąłem/g, 'rzyjęłam').replace(/(G|g|nieg)otowy/g, '$1otowa');
   // tekst wypowiedzi
-  function text(keys) {
+  function text(keys, voice) {
     let out = ''; let prevDigit = false;
     keys.forEach((k, i) => {
       let t, digit = false; const last = i === keys.length - 1;
-      if (typeof k === 'object') t = k.t;
+      if (typeof k === 'object') t = k.t; else if (HPL[k] && /^vp/.test(voice || '')) t = HPL[k];
       else if (k.startsWith('cs:') || k.startsWith('csf:')) t = FL().spoken(k.slice(k.indexOf(':') + 1)) + (last ? '.' : ',');
       else if (k.startsWith('vc:')) t = 'SP-' + k.slice(3) + ',';
       else if (k.startsWith('vs:')) t = 'S-' + k.slice(4) + ',';
       else if (k.startsWith('vt:')) t = k.slice(3) + ',';
       else if (k.startsWith('rc:')) t = 'request clearance to ' + FL().city(k.slice(3)) + ',';
       else if (k.startsWith('ct:')) t = 'cleared to ' + FL().city(k.slice(3)) + ',';
-      else if (k.startsWith('d:') || k.startsWith('df:')) { t = P[k][0]; digit = true; }
-      else t = P[k] ? P[k][0] : k;
+      else if (k.startsWith('d:') || k.startsWith('df:') || k.startsWith('p:')) { t = P[k][0]; digit = true; }
+      else if (k.startsWith('c:')) { t = (P[k.slice(2)] || [''])[0].split(' ')[0].replace(/[,.]$/, '') + '…'; } else t = P[k] ? P[k][0] : k; if (!t) return;
       if (last) t = t.replace(/,$/, '.'); if (last && !/[.?!]$/.test(t)) t += '.';
       out += (out && !(digit && prevDigit) ? ' ' : '') + t; prevDigit = digit;
-      if (prevDigit && !last) { const n = keys[i + 1]; if (!(typeof n === 'string' && /^df?:/.test(n)) && !/^(feet|knots|degrees|minutes|hundred|thousand|decimal)$/.test(n)) out += ','; }
+      if (prevDigit && !last) { const n = keys[i + 1]; if (!(typeof n === 'string' && /^(?:df?|p):/.test(n)) && !/^(feet|knots|degrees|minutes|hundred|thousand|decimal)$/.test(n)) out += ','; }
     });
-    out = out.replace(/\s+([,.?!])/g, '$1').replace(/,,/g, ',').replace(/(\d+),? thousand,? (\d),? hundred,? feet/g, (m, a, b) => a + b + '00 feet').replace(/(\d+),? thousand,? feet/g, '$1000 feet').trim(); return out.charAt(0).toUpperCase() + out.slice(1);
+    out = out.replace(/CTR, przez punkt/g, 'CTR przez punkt'); if (voice && FEM.test(voice)) out = fem(out); out = out.replace(/, (i wylot|i przelot|do punktu oczekiwania|przed pasem|na stanowisko)/g, ' $1').replace(/\s+([,.?!])/g, '$1').replace(/,,/g, ',').replace(/(\d+),? thousand,? (\d),? hundred,? feet/g, (m, a, b) => a + b + '00 feet').replace(/(\d+),? thousand,? feet/g, '$1000 feet').trim(); return out.charAt(0).toUpperCase() + out.slice(1);
   }
-  const digits = (n, fin) => String(n).split('').filter(c => /\d/.test(c)).map((c, i, a) => (fin && i === a.length - 1 ? 'df:' : 'd:') + c);
-  const altKeys = ft => { if (ft >= 1000 && ft % 1000 === 0) { const th = ft / 1000; return digits(th).concat('thousand', 'feet'); } if (ft >= 1000 && ft % 100 === 0) return digits(Math.floor(ft / 1000)).concat('thousand', digits((ft % 1000) / 100), 'hundred', 'feet'); return digits(ft).concat('feet'); };
-  G.PHR = { P, LET, DIG, text, digits, spell, altKeys, isDyn };
+  /* cyfry parami: 4512 -> 45 12, 280 -> 2 80 */
+  const digits = (n, fin) => { const s = String(n).replace(/\D/g, ''), o = []; let i = 0; if (s.length % 2) { o.push((fin && s.length === 1 ? 'df:' : 'd:') + s[0]); i = 1; } for (; i < s.length; i += 2) o.push('p:' + s.slice(i, i + 2)); return o; };
+  const altKeys = ft => { if (P['ft:' + ft]) return ['ft:' + ft]; if (ft >= 1000 && ft % 1000 === 0) { const th = ft / 1000; return digits(th).concat('thousand', 'feet'); } if (ft >= 1000 && ft % 100 === 0) return digits(Math.floor(ft / 1000)).concat('thousand', digits((ft % 1000) / 100), 'hundred', 'feet'); return digits(ft).concat('feet'); };
+  G.PHR = { P, J, join, fem, FEM, LET, DIG, text, digits, spell, altKeys, isDyn };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

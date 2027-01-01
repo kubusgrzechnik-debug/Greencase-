@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0c2219">
 <link rel="preload" href="fonts/b612mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="ikona.svg">
-<link rel="stylesheet" href="css/app.css?v=7">
+<link rel="stylesheet" href="css/app.css?v=8">
 </head>
 <body class="intro">
 <div id="app">
@@ -38,6 +38,7 @@
     <canvas id="map" tabindex="0" aria-label="Mapa radaru naziemnego lotniska Gdańsk. Kliknij samolot, aby go wybrać."></canvas>
     <div id="banner" role="alert" hidden></div>
     <div id="toast" role="status" hidden></div>
+    <div id="stm" aria-label="Status lotu" hidden></div>
     <div id="mapbtn"><button type="button" data-v="in" aria-label="Przybliż">+</button><button type="button" data-v="out" aria-label="Oddal">−</button><button type="button" data-v="apron">Płyta</button><button type="button" data-v="rwy">Pas</button><button type="button" data-v="north" aria-pressed="false">N</button></div>
     <button type="button" id="goaround" hidden>Go around</button>
   </main>
@@ -75,11 +76,13 @@
     <section class="win" id="w-opt"><header><h2>Opcje</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb">
       <label>Język, w którym mówisz<select id="o-lang"><option value="en">angielski (jak na prawdziwym radiu)</option><option value="pl">polski</option></select></label>
       <label>Tempo mowy pilotów<select id="o-tempo"><option value="s">spokojne</option><option value="n">zwykłe</option><option value="f">szybkie</option></select></label>
+      <label>Radio<select id="o-real"><option value="0">czyste</option><option value="1">zwykłe: szum, trzaski, tło kabiny</option><option value="2">słabe: mocny szum i zaniki</option></select></label>
+      <label>Zawahania i pomyłki w mowie<select id="o-human"><option value="0">nigdy</option><option value="1">czasem</option><option value="2">często</option></select></label>
+      <label class="chk"><input type="checkbox" id="o-man">Statusy lotów ustawiam sam (PUSH, TAXI, CTL…)</label>
       <label class="chk"><input type="checkbox" id="o-sqa">Nadawaj kody transpondera automatycznie</label>
       <label class="chk"><input type="checkbox" id="o-slow">Wracaj do ×1, gdy ktoś woła</label>
       <label class="chk"><input type="checkbox" id="o-sug">Pokazuj podpowiedzi frazeologii</label>
       <label class="chk"><input type="checkbox" id="o-voice">Głosy pilotów</label>
-      <label class="chk"><input type="checkbox" id="o-noise">Szum radia</label>
       <label class="chk"><input type="checkbox" id="o-auto">ATIS zmienia się sam</label>
       <label class="chk" id="o-airow"><input type="checkbox" id="o-ai">Claude tłumaczy nietypowe polecenia</label>
       <div class="row"><button type="button" id="o-reset">Ułóż okna od nowa</button><button type="button" id="o-end">Zakończ dyżur</button></div>
@@ -93,7 +96,7 @@
       <div id="queue" aria-label="Kto czeka na odpowiedź"></div>
       <div id="strip"></div>
       <div id="sug"></div>
-      <form id="say"><button type="button" id="ptt"><b>Mów</b><span>spacja</span></button><input id="inp" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="albo wpisz polecenie, np. Ryanair 1504, contact Tower 118.105" aria-label="Polecenie dla pilota"><button type="submit" class="prim">Nadaj</button></form>
+      <form id="say"><button type="button" id="ptt"><b>Mów</b><span>spacja</span></button><input id="inp" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" placeholder="albo wpisz polecenie, np. Ryanair 3EM, contact Tower 118.105" aria-label="Polecenie dla pilota"><button type="submit" class="prim">Nadaj</button></form>
     </div>
   </section>
 </div>
@@ -111,30 +114,30 @@
     <div class="grid2"><label>Pogoda<select id="s-wx"></select></label><label>Ruch<select id="s-tr"><option value="1">zgodnie z rozkładem</option><option value="2">2 razy gęstszy</option><option value="3">3 razy gęstszy</option></select></label></div>
     <div class="grid2 one"><label>Rozkład z dnia<select id="s-day"><option value="0">losowy dzień tygodnia</option><option value="1">poniedziałek</option><option value="2">wtorek</option><option value="3">środa</option><option value="4">czwartek</option><option value="5">piątek</option><option value="6">sobota</option><option value="7">niedziela</option></select></label></div>
     <p id="s-wxd" class="hint"></p>
-    <div class="chks"><label class="chk"><input type="checkbox" id="s-err" checked>Piloci czasem mylą się w potwierdzeniu</label><label class="chk"><input type="checkbox" id="s-vfr" checked>Loty VFR po polsku (kręgi, wloty i wyloty przez punkty CTR)</label><label class="chk"><input type="checkbox" id="s-ev" checked>Niespodzianki (powroty, chory pasażer)</label></div>
+    <div class="chks"><label class="chk"><input type="checkbox" id="s-err" checked>Piloci czasem mylą się w potwierdzeniu</label><label class="chk"><input type="checkbox" id="s-vfr" checked>Loty VFR po polsku (kręgi, wloty, wyloty i niskie przeloty)</label><label class="chk"><input type="checkbox" id="s-ev" checked>Niespodzianki (powroty, chory pasażer)</label><label class="chk"><input type="checkbox" id="s-man">Statusy lotów ustawiam sam (PUSH, TAXI, CTL…)</label></div>
     <div class="mic"><button type="button" id="s-test">Sprawdź mikrofon</button><p id="s-mic" class="hint" role="status"></p></div>
     <button type="button" class="prim big" id="go">Zacznij dyżur</button>
-    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z czterech dni (30.12.2026–2.01.2027). Czwartek to dokładnie tablica z 31.12, w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Znaki wywoławcze linii: oficjalny wykaz kodów ICAO w zarządzeniu FAA JO 7340.2. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Stanowiska: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i kamery lotniska. Punkty VFR: AIP Polska; same loty VFR i ich znaki są wymyślone. Typy samolotów i głosy przydziela symulator. Plany lotu: linia, numer i kierunek są z tablicy, a trasę z prawdziwych punktów nawigacyjnych, poziom, paliwo i liczbę osób układa symulator.</p><p>Głosy: modele Piper. Część głosów angielskich pochodzi ze zbioru CSTR VCTK Corpus (University of Edinburgh, licencja CC BY 4.0), zmienionych efektem radia. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Rozpoznawanie mowy: Vosk (Alpha Cephei, licencja Apache 2.0), działa w Twojej przeglądarce. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
+    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z czterech dni (30.12.2026–2.01.2027). Czwartek to dokładnie tablica z 31.12, w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Znaki wywoławcze (np. RYR3EM) są prawdziwe: pochodzą z bazy vradarserver/standing-data z 1.01.2027 i na tych trasach naprawdę latają. Nazwy linii w radiu: wykaz ICAO w zarządzeniu FAA JO 7340.2. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Stanowiska: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i kamery lotniska. Punkty VFR: AIP Polska; same loty VFR i ich znaki są wymyślone. Typy samolotów i głosy przydziela symulator. Plany lotu: linia, numer i kierunek są z tablicy, a trasę z prawdziwych punktów nawigacyjnych, poziom, paliwo i liczbę osób układa symulator.</p><p>Głosy pilotów są wygenerowane komputerowo modelem Supertonic 3 (Supertone Inc., licencja OpenRAIL-M) i zmienione efektem radia, głos ATIS modelem Piper. Zwroty VFR: Podręcznik radiotelefonii ULC. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Rozpoznawanie mowy: Vosk (Alpha Cephei, licencja Apache 2.0), działa w Twojej przeglądarce. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
   </div>
 </div>
 
 <div id="end" hidden><div class="panel"><h1>Koniec dyżuru</h1><dl id="e-dl"></dl><div class="row"><button type="button" class="prim" id="e-new">Nowy dyżur</button><button type="button" id="e-back">Wróć do pracy</button></div></div></div>
 
-<script>var ASSET_VER = '?v=7', MODELS = 'mowa/', MODEL_VER = '?m=2';</script>
-<script src="js/airport.js?v=7"></script>
-<script src="js/phrases.js?v=7"></script>
-<script src="js/flights.js?v=7"></script>
-<script src="js/weather.js?v=7"></script>
-<script src="js/parser.js?v=7"></script>
-<script src="js/nlu.js?v=7"></script>
-<script src="js/ear.js?v=7"></script>
-<script src="js/plan.js?v=7"></script>
-<script src="js/sim.js?v=7"></script>
-<script src="js/vfr.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/listen.js?v=7"></script>
-<script src="js/speech.js?v=7"></script>
-<script src="js/map.js?v=7"></script>
-<script src="js/ui.js?v=7"></script>
+<script>var ASSET_VER = '?v=8', MODELS = 'mowa/', MODEL_VER = '?m=3';</script>
+<script src="js/airport.js?v=8"></script>
+<script src="js/phrases.js?v=8"></script>
+<script src="js/flights.js?v=8"></script>
+<script src="js/weather.js?v=8"></script>
+<script src="js/parser.js?v=8"></script>
+<script src="js/nlu.js?v=8"></script>
+<script src="js/ear.js?v=8"></script>
+<script src="js/plan.js?v=8"></script>
+<script src="js/sim.js?v=8"></script>
+<script src="js/vfr.js?v=8"></script>
+<script src="js/audio.js?v=8"></script>
+<script src="js/listen.js?v=8"></script>
+<script src="js/speech.js?v=8"></script>
+<script src="js/map.js?v=8"></script>
+<script src="js/ui.js?v=8"></script>
 </body>
 </html>

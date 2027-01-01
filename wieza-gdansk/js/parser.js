@@ -83,10 +83,13 @@
   const STOP = /^(?:runway|cleared|clear|taxi|taxing|taxiing|hold|holding|contact|monitor|push|pushback|start|startup|lineup|continue|goaround|go|wind|qnh|squawk|via|climb|descend|stand|gate|vacate|standby|give|follow|behind|expedite|report|expect|information|heading|speed|tower|ground|approach|good|hello|bye|roger|affirm|affirmative|negative|confirm|say|stop|turn|facing|readback|correct|cancel|return|decimal|feet|knots|degrees|level|flight|altitude|initial|initially|maintain|pas|zezwalam|zgoda|koluj|zajmij|czekaj|zatrzymaj|kontynuuj|ustap|odejdz|przejdz|kontakt|wypychanie|uruchomienie|stanowisko|wiatr|dzien|dobry|witam|prosze|alfa|alpha|bravo|charlie|delta|echo|foxtrot|golf|hotel|india|juliett?|kilo|lima|mike|november|oscar|papa|quebec|romeo|sierra|tango|uniform|victor|whiske?y|xray|yankee|zulu|time|slot time|minutes|miles|report|maximum|visibility|temperature|departure|przez|punktu|wieza)$/;
   const LEAD = /^(?:gdansk|dansk|gdynia|tower|ground|wieza|ok|okay|yes|and|uh|um|er|eh|well|now|hello|hi|good|morning|afternoon|evening|day|dzien|dobry|witam|czesc|station|calling|a|e|the|is|so)$/;
   const NUMCTX = /^(?:squawk|qnh|decimal|runway|heading|stand|gate|level|altitude|speed|point|kod|pas|wind|time|stanowisko|wieza|tower|ground|approach|maximum|minus|in)$/;
+  /* litery w znaku wywoławczym (RYR3EM = „Ryanair three echo mike”): słowo z alfabetu ICAO, pojedyncza litera albo zlepek liter po cyfrze */
+  const LTR = {}; for (const [L, v] of NATO) for (const x of v.split('|')) if (!x.includes(' ')) LTR[fold(x).replace(/[^a-z]/g, '')] = L; Object.assign(LTR, { dzuliet: 'J', dzuliett: 'J', juniform: 'U', jankes: 'Y', jankie: 'Y', fokstrot: 'F', foks: 'F', siera: 'S', sjera: 'S', kebek: 'Q', eksrej: 'X', iksrej: 'X', wisky: 'W', lyski: 'W', liski: 'W', wiski: 'W', lajma: 'L', marc: 'M', might: 'M', mite: 'M', mik: 'M', gulf: 'G', gold: 'G', hotell: 'H', otel: 'H', motel: 'H', keelo: 'K', killo: 'K', kylo: 'K', ecko: 'E', ego: 'E', ekho: 'E', pappa: 'P', poppa: 'P', tengo: 'T', tanga: 'T', mango: 'T', vector: 'V', wektor: 'V', zoolu: 'Z', lulu: 'Z', delter: 'D', romero: 'R', romio: 'R', novembre: 'N' });
+  const LP = {}; for (const [L, v] of NATO) LP[L] = [...new Set(v.split('|').slice(0, 2).map(x => phon(x)))];
   function units(raw) {
     const U = [], re = /[\p{L}']+|\d/gu; let m; const push = (o, m, n) => U.push(Object.assign({ a: m.index, b: m.index + m[0].length, n }, o));
     while ((m = re.exec(raw))) {
-      const c = m[0]; if (/\d/.test(c)) { push({ d: c, c: 0 }, m, U.length); continue; } const w = fold(c.replace(/'/g, '')); if (!w) continue;
+      const c = m[0]; if (/\d/.test(c)) { push({ d: c, c: 0 }, m, U.length); continue; } const w = fold(c.replace(/'/g, '')); if (!w) continue; const pu = U[U.length - 1], nextTo = pu && pu.b === m.index && (pu.d !== undefined || pu.L); if (w === 'ray' && pu && (pu.w === 'x' || pu.w === 'iks')) { pu.L = 'X'; pu.b = m.index + c.length; pu.w = 'xray'; continue; } if (/^[a-z]{1,3}$/.test(w) && (nextTo && !/^(?:er|st|nd|rd|th|ft|kt|nm)$/.test(w) || /^[A-Z]{1,3}$/.test(c) && pu && (pu.d !== undefined || pu.L) && !/^(?:qnh|ils|rnp|vor|ctr|vfr|ifr|atc|sid)$/.test(w))) { w.toUpperCase().split('').forEach((L, i) => push(i ? { w: '', L } : { w, L }, { index: m.index + i, 0: c[i] })); continue; } if (LTR[w] && !(w in NUMW)) { push({ w, L: LTR[w] }, m); continue; }
       const v = Object.prototype.hasOwnProperty.call(NUMW, w) ? NUMW[w] : undefined;
       if (typeof v === 'string') { push({ w, d: v[0], c: 0, hd: true }, m); push({ w: '', d: v[1], c: 0 }, m); } else if (v !== undefined) push({ w, d: String(Math.floor(v)), c: +(v % 1).toFixed(2) }, m);
       else if (Object.prototype.hasOwnProperty.call(TENW, w)) { push({ w, d: String(TENW[w]), c: 0, ten: true }, m); } else push({ w }, m);
@@ -97,14 +100,16 @@
   }
   const DW = [['sara', 0], ['wan', 1], ['ta', 2], ['8ra', 3], ['fra', 3], ['far', 4], ['faw', 5], ['saks', 6], ['sawan', 7], ['at', 8], ['nan', 9]];
   const dMemo = new Map();
-  function dcost(u, d) {   // jak bardzo jednostka różni się od cyfry d
+  const lMemo = new Map();
+  function dcost(u, d) {   // jak bardzo jednostka różni się od cyfry (albo litery) d
+    if (d > '9') { if (u.L) return u.L === d ? 0 : 1; if (!u.p || (u.d !== undefined && u.c < .1)) return 1; const k = u.p + d; let c = lMemo.get(k); if (c === undefined) { c = 1; for (const p of LP[d]) c = Math.min(c, .3 + pdist(u.p, p) / Math.max(1.5, plen(p)) * .9); lMemo.set(k, c); if (lMemo.size > 4000) lMemo.clear(); } return Math.min(1, c); } if (u.L) return 1;
     if (u.d !== undefined) { if (u.d === d) return u.c; if (!u.w) return 1; } if (!u.p) return 1; const k = u.p + d; let c = dMemo.get(k); if (c === undefined) { c = 1; for (const [p, x] of DW) if (String(x) === d) c = Math.min(c, .3 + pdist(u.p, p) / Math.max(1.5, plen(p)) * .8); dMemo.set(k, c); if (dMemo.size > 4000) dMemo.clear(); } return Math.min(1, c);
   }
   /* koszt dopasowania numeru od jednostki i; part = wypowiedź jeszcze trwa */
   function numMatch(U, i, num, part) {
-    const L = num.length, M = Math.min(U.length - i, L + 4); let best = null; const first = [0]; for (let j = 1; j <= L; j++) first[j] = j <= L - 2 ? .3 + .08 * (j - 1) : .3 + .75 * j; let p = first; let real = 0;
+    const hl = /[A-Z]/.test(num), L = num.length, M = Math.min(U.length - i, L + 4); let best = null; const first = [0]; for (let j = 1; j <= L; j++) first[j] = j <= L - 2 ? .3 + .08 * (j - 1) : .3 + .75 * j; let p = first; let real = 0;
     for (let k = 0; k < M; k++) {
-      const u = U[i + k]; if (u.d === undefined && (STOP.test(u.w) || u.w.length > 9)) break; if (u.d !== undefined) real++;
+      const u = U[i + k]; if (u.d === undefined && !(hl && u.L) && (STOP.test(u.w) || u.w.length > 9)) break; if (u.d !== undefined || (hl && u.L)) real++; if (hl && u.L && real === 1) break;
       const sk = u.d !== undefined && (!u.w || u.c < .1) ? .85 : FILL.test(u.w) ? .05 : u.d !== undefined ? .5 : .55; const q = [p[0] + sk + (k ? 0 : .2)];
       for (let j = 1; j <= L; j++) q[j] = Math.min(p[j - 1] + dcost(u, num[j - 1]), p[j] + sk, q[j - 1] + .75);
       p = q; let c = p[L]; const nx = U[i + k + 1]; if (nx && !nx.w && nx.d !== undefined && nx.a === u.b && !u.w) c += .3; if (real && (!best || c < best.c - 1e-9)) best = { c, to: i + k + 1 };
@@ -124,7 +129,7 @@
         if (j > i && STOP.test(w(j - 1)) && U[j - 1].d === undefined && !(j === i + 2 && ALIAS[w(i) + w(i + 1)])) break; const nm = []; let dig = 0; for (let k = i; k < j; k++) { if (U[k].w && !(U[k].d !== undefined && U[k].c < .1)) nm.push(U[k].w); else dig++; } if (dig > 3 || (j > i && !nm.length)) continue; const nx = U[j]; if (!nx) continue;
         if (nx.d === undefined && !FILL.test(nx.w) && j > i && !(U[j + 1] && U[j + 1].d !== undefined)) continue; const nc = {}; for (const al of als) nc[al] = nm.length ? Math.min(1, nameCost(al, nm) + dig * .18) : 1;
         for (const a of list) {
-          const r = numMatch(U, j, a.num, part); if (!r) continue; const kn = a.num.length < 4 ? 1.2 : 1; const dcnt = U.slice(j, r.to).filter(u => u.d !== undefined).length; if (dcnt < 2 && !part) continue;
+          const r = numMatch(U, j, a.num, part); if (!r) continue; const kn = a.num.length < 4 ? 1.2 : 1; const hl = /[A-Z]/.test(a.num), dcnt = U.slice(j, r.to).filter(u => u.d !== undefined || (hl && u.L)).length; if (dcnt < 2 && !part) continue;
           const q = nc[a.al]; if (q > .6 ? !(r.c <= .05 && (dcnt >= 4 || (dcnt >= 3 && (at0 || r.to >= n)))) && !(at0 && r.c <= .3 && dcnt >= 3) : r.c > 1.65 || q > (r.c <= .3 ? .6 : r.c <= .75 ? .5 : r.c <= 1.1 ? .3 : .16)) continue;
           let s = 1 - .2 * r.c * kn - .25 * nc[a.al]; if (mention) s -= .36; else if (!at0) s -= r.to >= n ? .02 : .06; all.push({ s, a, i, j, to: r.to, nc: nc[a.al], c: r.c, whole: dcnt >= a.num.length });
         }
@@ -215,6 +220,8 @@
     if (!C.length) { if (has(/\bapproved\b|\bzatwierdzam\b|\bzgoda\b/)) push('APPROVED'); else if (has(/\baffirm\w*\b|\btak\b|\byes\b/)) push('AFFIRM'); else if (neg || has(/\bno\b/)) push('NEG'); else if (has(/\broger\b|\bcopied\b|\bunderstood\b|\bprzyjalem\b/)) push('ROGER'); else if (has(/\bdisregard\b/)) push('DISREG'); else if (has(/\bhello\b|\bgood (?:morning|afternoon|evening|day)\b|\bdzien dobry\b|\bczesc\b|\bdobry wieczor\b/)) push('GREET'); else if (has(/\bbye\b|\bgoodbye\b|\bdo widzenia\b|\bthank/)) push('BYE'); else if (rwy && ctx && ctx.wantsRwy) push('ROGER'); }
     return C;
   }
+  /* „nie niżej niż 700 stóp” (niski przelot) to dolna granica, a nie polecenie zmiany wysokości */
+  function floorAlt(s, C) { const m = s.match(/\b(?:nie (?:nizej|ponizej|mniej)|not (?:below|lower)|at or above|minimum|minimalnie|co najmniej)(?: niz| than)?(?: wysokosci?| altitude)?((?: \d)+(?: (?:thousand|tysi\w+))?(?:(?: \d)+)?(?: (?:hundred|set\w*))?)/); if (!m) return C; const ft = altVal(m[1].replace(/tysi\w+/, 'thousand').replace(/set\w*/, 'hundred')); if (!(ft >= 300 && ft <= 3000)) return C; const i = C.findIndex(c => c.c === 'ALT' && c.ft === ft); if (i >= 0) C.splice(i, 1); if (!C.some(c => c.c === 'ALT' && c.min)) C.push({ c: 'ALT', ft, min: true }); return C; }
   function altVal(t) { t = ' ' + t.trim() + ' '; let v = 0; const th = t.match(/((?:\d ?)+) ?thousand/); if (th) { v = +num(th[1]) * 1000; const h = t.slice(t.indexOf('thousand') + 8).match(/(\d) ?hundred/); if (h) v += +h[1] * 100; } else { const h = t.match(/((?:\d ?)+) ?hundred/); v = h ? +num(h[1]) * 100 : +num(t); } return v || null; }
   /* szczegóły kołowania i wypychania wyjęte z dowolnie zbudowanego zdania (dla nlu.js) */
   function taxiSlots(s, rwy) {
@@ -248,7 +255,7 @@
     if (lnd) push('LAND', { rwy, tg: has(/\btouchgo\b|\bkonwoj\w*|\bstart i ladowanie\b|\bladowanie i start\b/), low: has(/\bniskie przejscie\b|\bniski przelot\b|\blow (?:approach|pass)\b/), full: has(/\bpeln\w+ zatrzymani\w+|\bfull stop\b/) });
     else if (has(/\bpeln\w+ zatrzymani\w+|\bfull stop\b/)) push('FULLSTOP');
     const tof = !lnd && has(/\bzezwalam (?:na )?(?:natychmiastowy )?start(?:owac)?\b|\bzgoda na start\b|\bstart(?:owac)? zezwalam\b(?! na lad| lad)|\bcleared (?:for )?(?:an )?(?:immediate )?takeoff\b|\bmozna startowac\b/); if (tof) push('TAKEOFF', { rwy, imm: has(/\bnatychmiast\w*|\bimmediate\b/) });
-    if (has(/\bzezwalam (?:na )?(?:wlot|przelot|wleciec|wejscie)|\bzgoda na (?:wlot|przelot|wejscie)|\bwlot\b.*\b(?:zatwierdz\w+|zezwalam)|\bcleared to enter\b|\benter control zone\b|\bprzelot zatwierdz\w+/)) push('ENTER', { pts: pts(s), transit: has(/\bprzelot\b|\btransit\b|\bcross\b/) });
+    if (has(/\bzezwalam (?:na )?(?:wlot|przelot|wleciec|wejscie)|\bzgoda na (?:wlot|przelot|wejscie)|\bwlot\b.*\b(?:zatwierdz\w+|zezwalam)|\bcleared to enter\b|\benter control zone\b|\bprzelot zatwierdz\w+/)) push('ENTER', Object.assign({ pts: pts(s), transit: has(/\bprzelot\b|\btransit\b|\bcross\b/) }, rwy ? { rwy } : {}));
     else if (has(/\bpozostan (?:poza|na zewnatrz)\b|\bremain outside\b|\bnie wlatuj\b/)) push('OUTSIDE');
     else if ((m = s.match(/\b(?:oczekuj|czekaj|pozostan|krazcie|krazyc|hold|orbit)\b[^;]*?@([GIMNSXZ])(?! \d)/)) && !/\bpunktu oczekiwania\b/.test(s)) push('HOLDPT', { pt: PTN[m[1]] });
     else { const p = pts(s); if (p.length && has(/\b(?:lec|lot|kurs|kontynuuj|bezposrednio|proceed|direct|wylot|opusc|przez|via|do|na)\b(?: \w+){0,4} @[GIMNSXZ](?! \d)/) && !has(/\bkoluj\w*|\btaxi\b|\bzwolnij\b|\bvacate\b|\binformacj\w+ @/)) push('ROUTE', { pts: p, out: has(/\bwylot\b|\bopusc\b|\bleave\b/) || tof }); }
@@ -346,5 +353,5 @@
     r.text = tidy(L + mid + R); r.norm = norm(r.text); r.text = r.text.replace(/lightaircraft/gi, 'light aircraft'); return r;
   }
   const isPl = t => POLT.test(t) || /\b(?:zezwal|zgod|koluj|kolow|startuj|laduj|ladow|punkt|stopni|wezl|przez|prosze|czekaj|mozesz|zajmij|krag|wiatrem|stanowisk|wiez|pas)\w*/.test(t);
-  G.PARSER = { util: { rwyOf, twyList, altVal, airlineIn, taxiSlots, pushSlots, phon, pdist, glen, fold, lev }, isPl, norm, parse, hear, live, spoken, nameCost, repair, commands, vfrCommands, hearReg, windRaw, squawkRaw, plNum, TEL };
+  G.PARSER = { util: { floorAlt, rwyOf, twyList, altVal, airlineIn, taxiSlots, pushSlots, phon, pdist, glen, fold, lev }, isPl, norm, parse, hear, live, spoken, nameCost, repair, commands, vfrCommands, hearReg, windRaw, squawkRaw, plNum, TEL };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
