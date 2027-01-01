@@ -17,7 +17,7 @@
   function clips(p, keys) {
     const out = []; for (const k of keys) {
       if (typeof k !== 'string') continue; if (p.c[k]) { out.push(k); continue; } let m;
-      if ((m = k.match(/^v([cs]):(\w+)$/))) { (m[1] === 'c' ? 'SP' + m[2] : 'S' + m[2].slice(1)).split('').forEach(c => { if (p.c['l:' + c]) out.push('l:' + c); }); continue; }
+      if ((m = k.match(/^v([cst]):(\w+)$/))) { (m[1] === 'c' ? 'SP' + m[2] : m[1] === 't' ? m[2] : 'S' + m[2].slice(1)).split('').forEach(c => { if (p.c['l:' + c]) out.push('l:' + c); }); continue; }
       if ((m = k.match(/^(csf?):([A-Z]{3})(\w+)$/))) { const alt = (m[1] === 'cs' ? 'csf:' : 'cs:') + m[2] + m[3]; if (p.c[alt]) { out.push(alt); continue; } const al = G.FLT.AIRL[m[2]]; if (al && p.c[al.key]) out.push(al.key); m[3].split('').forEach(c => { const d = /\d/.test(c) ? 'd:' + c : 'l:' + c; if (p.c[d]) out.push(d); }); continue; }
       if (/^t_/.test(k) && p.c.t_tfc) { out.push('t_tfc'); continue; }
       if (/^d:/.test(k) && p.c['df' + k.slice(1)]) out.push('df' + k.slice(1)); else if (/^df:/.test(k) && p.c['d' + k.slice(2)]) out.push('d' + k.slice(2));

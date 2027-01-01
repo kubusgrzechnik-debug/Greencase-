@@ -193,6 +193,36 @@ ny|happy new year!
 weather|the weather is not good,
 because|because
 wait|we can wait,
+cf_to|confirm cleared for take-off?
+cf_lu|confirm line up and wait?
+cf_us|confirm that was for us?
+ngate|we are still at the stand,
+npush|we are still pushing back,
+ntaxi|we are still taxiing,
+nhold|we are still holding short,
+ngnd|we are still on the ground,
+nair|we are airborne,
+onfin|on final,
+onrwy|on the runway,
+txing|taxiing,
+pobon|persons on board,
+fuelon|fuel for three hours,
+rwys|runway in sight,
+five|reading you five,
+wclr|standing by for clearance,
+ty:B738|Boeing 737-800,|Boeing seven three seven eight hundred,
+ty:B38M|Boeing 737 MAX 8,|Boeing seven three seven max eight,
+ty:A319|Airbus A319,|Airbus A three one nine,
+ty:A320|Airbus A320,|Airbus A three two zero,
+ty:A20N|Airbus A320neo,|Airbus A three two zero neo,
+ty:A321|Airbus A321,|Airbus A three two one,
+ty:A21N|Airbus A321neo,|Airbus A three two one neo,
+ty:E75S|Embraer 175,|Embraer one seven five,
+ty:E190|Embraer 190,|Embraer one nine zero,
+ty:E195|Embraer 195,|Embraer one nine five,
+ty:E295|Embraer 195-E2,|Embraer one nine five E two,
+ty:CRJ9|CRJ-900,|C R J nine hundred,
+ty:AT76|ATR 72,|A T R seven two,
 faster|we will do our best,
 lookout|looking out for traffic,
 crew|we are waiting for the crew,
@@ -248,6 +278,7 @@ sid:VIZAN2B|VIZAN 2B departure,|Vizzan two bravo departure,
       else if (k.startsWith('cs:') || k.startsWith('csf:')) t = FL().spoken(k.slice(k.indexOf(':') + 1)) + (last ? '.' : ',');
       else if (k.startsWith('vc:')) t = 'SP-' + k.slice(3) + ',';
       else if (k.startsWith('vs:')) t = 'S-' + k.slice(4) + ',';
+      else if (k.startsWith('vt:')) t = k.slice(3) + ',';
       else if (k.startsWith('rc:')) t = 'request clearance to ' + FL().city(k.slice(3)) + ',';
       else if (k.startsWith('ct:')) t = 'cleared to ' + FL().city(k.slice(3)) + ',';
       else if (k.startsWith('d:') || k.startsWith('df:')) { t = P[k][0]; digit = true; }

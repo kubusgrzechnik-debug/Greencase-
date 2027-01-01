@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0c2219">
 <link rel="preload" href="fonts/b612mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="ikona.svg">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body class="intro">
 <div id="app">
@@ -64,7 +64,7 @@
     <section class="win" id="w-aud"><header><h2>Radio</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb"><table class="lst ctl"><tbody id="t-ctl"></tbody></table><p id="r-last" class="dim"></p><label class="vol">Głośność<input type="range" id="o-vol" min="0" max="1.4" step=".05"></label><p id="r-mic" class="hint"></p></div></section>
     <section class="win" id="w-tmr"><header><h2>Stoper</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb"><div class="tm"><b id="tm">0:00</b><button type="button" data-t="x" aria-label="Wyzeruj">X</button><button type="button" data-t="r" aria-label="Od nowa">R</button></div><div class="tp"><button type="button" data-t="30">30</button><button type="button" data-t="60">60</button><button type="button" data-t="90">90</button><button type="button" data-t="120">120</button><button type="button" data-t="180">180</button></div><p id="tm-dep" class="dim"></p><p id="tm-arr" class="dim"></p></div></section>
     <section class="win" id="w-opt"><header><h2>Opcje</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb">
-      <label>Język, w którym mówisz<select id="o-lang"><option value="en">angielski (jak na prawdziwym radiu)</option><option value="pl">polski (podstawowe polecenia)</option></select></label>
+      <label>Język, w którym mówisz<select id="o-lang"><option value="en">angielski (jak na prawdziwym radiu)</option><option value="pl">polski</option></select></label>
       <label class="chk"><input type="checkbox" id="o-slow">Wracaj do ×1, gdy ktoś woła</label>
       <label class="chk"><input type="checkbox" id="o-sug">Pokazuj podpowiedzi frazeologii</label>
       <label class="chk"><input type="checkbox" id="o-voice">Głosy pilotów</label>
@@ -109,19 +109,20 @@
 
 <div id="end" hidden><div class="panel"><h1>Koniec dyżuru</h1><dl id="e-dl"></dl><div class="row"><button type="button" class="prim" id="e-new">Nowy dyżur</button><button type="button" id="e-back">Wróć do pracy</button></div></div></div>
 
-<script>var ASSET_VER = '?v=4', MODELS = 'mowa/', MODEL_VER = '?m=1';</script>
-<script src="js/airport.js?v=4"></script>
-<script src="js/phrases.js?v=4"></script>
-<script src="js/flights.js?v=4"></script>
-<script src="js/weather.js?v=4"></script>
-<script src="js/parser.js?v=4"></script>
-<script src="js/ear.js?v=4"></script>
-<script src="js/sim.js?v=4"></script>
-<script src="js/vfr.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/listen.js?v=4"></script>
-<script src="js/speech.js?v=4"></script>
-<script src="js/map.js?v=4"></script>
-<script src="js/ui.js?v=4"></script>
+<script>var ASSET_VER = '?v=5', MODELS = 'mowa/', MODEL_VER = '?m=2';</script>
+<script src="js/airport.js?v=5"></script>
+<script src="js/phrases.js?v=5"></script>
+<script src="js/flights.js?v=5"></script>
+<script src="js/weather.js?v=5"></script>
+<script src="js/parser.js?v=5"></script>
+<script src="js/nlu.js?v=5"></script>
+<script src="js/ear.js?v=5"></script>
+<script src="js/sim.js?v=5"></script>
+<script src="js/vfr.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/listen.js?v=5"></script>
+<script src="js/speech.js?v=5"></script>
+<script src="js/map.js?v=5"></script>
+<script src="js/ui.js?v=5"></script>
 </body>
 </html>
