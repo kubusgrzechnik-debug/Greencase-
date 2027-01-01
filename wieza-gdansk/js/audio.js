@@ -53,15 +53,15 @@
   function speech(p, ks, id, r) {
     r = r || Math.random; const live = AU.real > 0, seg = []; let n = 0, run = 0; const add = x => { if (x.length) { seg.push([n, x]); n += x.length; } }, gap = s => { n += Math.max(0, FS * s | 0); };
     ks.forEach((k, i) => {
-      const nx = ks[i + 1]; if (k === 'h:-') { gap(.22 + r() * .38); run = 0; return; } const cut = /^c:/.test(k), key = cut ? k.slice(2) : k; if (k === 'h:br') { add(breath(FS * (.2 + r() * .14) | 0, r, .05)); gap(.03); return; }
+      const nx = ks[i + 1]; if (k === 'h:-') { gap(.14 + r() * .2); run = 0; return; } const cut = /^c:/.test(k), key = cut ? k.slice(2) : k; if (k === 'h:br') { add(breath(FS * (.2 + r() * .14) | 0, r, .05)); gap(.03); return; }
       if (live && run > 3.1 && !isD(k) && r() < .6) { gap(.03); add(breath(FS * (.16 + r() * .14) | 0, r, .03 + r() * .025)); gap(.02); run = 0; }
       const e = edges(p, key), y = new Float32Array(p.c[key][1] * 2); decode(p, key, y, 0); let x = y.subarray(e[0], e[1]); if (cut) x = partial(x); const g = live ? (isH(k) ? .62 : .88 + r() * .24) : 1; if (g !== 1) { x = Float32Array.from(x); for (let j = 0; j < x.length; j++) x[j] *= g; } add(x); run += x.length / FS;
-      if (nx) gap(cut ? .06 + r() * .2 : isH(k) ? .05 + r() * .2 : isD(k) && isD(nx) ? .008 + r() * .02 : live ? .034 + Math.pow(r(), 2) * .13 : .05);
+      if (nx) gap(cut ? .05 + r() * .1 : isH(k) ? .04 + r() * .1 : isD(k) && isD(nx) ? .006 + r() * .014 : live ? .026 + Math.pow(r(), 2) * .06 : .04);
     });
     let x = new Float32Array(n); for (const [at, y] of seg) x.set(y.length + at > n ? y.subarray(0, n - at) : y, at);
-    x = squeeze(x, fast() * (live ? .965 + r() * .075 : 1)); if (!live || x.length < 800) return x;
+    x = squeeze(x, fast()); if (!live || x.length < 800) return x; const pace = .982 + r() * .045;
     /* intonacja: wolne falowanie i opadanie pod koniec */
-    const L = x.length, f1 = .35 + r() * .5, p1 = r() * 6.28, f2 = 1.1 + r() * 1.2, p2 = r() * 6.28, am = .006 + r() * .01, fall = .012 + r() * .022, out = new Float32Array(L * 1.04 | 0); let q = 0, m = 0; for (; m < out.length && q < L - 2; m++) { const t = q / FS, i = q | 0, u = q - i; out[m] = x[i] + (x[i + 1] - x[i]) * u; q += 1 + am * Math.sin(6.28 * f1 * t + p1) + am * .5 * Math.sin(6.28 * f2 * t + p2) + fall * (.5 - q / L); } return out.subarray(0, m);
+    const L = x.length, f1 = .35 + r() * .5, p1 = r() * 6.28, f2 = 1.1 + r() * 1.2, p2 = r() * 6.28, am = .006 + r() * .01, fall = .012 + r() * .022, out = new Float32Array(L * 1.06 | 0); let q = 0, m = 0; for (; m < out.length && q < L - 2; m++) { const t = q / FS, i = q | 0, u = q - i; out[m] = x[i] + (x[i + 1] - x[i]) * u; q += pace + am * Math.sin(6.28 * f1 * t + p1) + am * .5 * Math.sin(6.28 * f2 * t + p2) + fall * (.5 - q / L); } return out.subarray(0, m);
   }
   const rate = cs => .935 + (hash(cs + 'r') % 131) / 1000;      // każdy pilot ma trochę inną wysokość głosu
   /* gotowa wypowiedź; ostatnia jest zapamiętana, bo najpierw symulator pyta o długość, a zaraz potem ją odtwarza */
@@ -81,14 +81,14 @@
     /* tło kabiny */
     const E = a && PROP[a.type], bg = lv ? (E ? .075 : .034) * (lv > 1 ? 1.6 : 1) * (.7 + u(11) * .7) : 0, f0 = E ? E[0] * (a.st === 'GATE' || a.st === 'ONSTAND' ? .45 : ['TAXI', 'TAXIIN', 'HOLD', 'VACD', 'STARTED', 'TAXIREQ'].includes(a.st) ? .55 : 1) * (.96 + u(13) * .08) : 0; let ph = r() * 6.28, hm = 0, hl = 0;
     /* zaniki: kilkadziesiąt milisekund ciszy albo szumu w środku słowa */
-    const drop = []; if (lv) { const q = (lv > 1 ? .55 : .2) + far * .5; let t = pre + FS * (.5 + r() * 1.5) | 0; while (t < T - FS * .3) { if (r() < q * .5) drop.push([t, t + FS * (.02 + r() * (lv > 1 ? .11 : .06)) | 0]); t += FS * (.6 + r() * 2.4) | 0; } }
-    const late = lv && r() < (lv > 1 ? .3 : .16) ? FS * (.03 + r() * .09) | 0 : 0; let n1 = 0, n2 = 0, fl = 0, di = 0, dg = 1, pop = 0; const agc0 = lv ? .35 + r() * .4 : 0, flut = lv ? (.03 + far * .12) * (lv > 1 ? 1.7 : 1) : .02, fw = 5 + r() * 9, fp = r() * 6.28;
+    const drop = []; if (lv) { const q = lv > 1 ? .2 + far * .25 : .012 + far * .05; let t = pre + FS * (.5 + r() * 1.5) | 0; while (t < T - FS * .3) { if (r() < q) drop.push([t, t + FS * (.015 + r() * (lv > 1 ? .065 : .02)) | 0]); t += FS * (.6 + r() * 2.4) | 0; } } const deep = lv > 1 ? .15 : .5;
+    const late = lv && r() < (lv > 1 ? .2 : .03) ? FS * (.02 + r() * (lv > 1 ? .07 : .025)) | 0 : 0; let n1 = 0, n2 = 0, fl = 0, di = 0, dg = 1, pop = 0; const agc0 = lv ? .35 + r() * .4 : 0, flut = lv > 1 ? .04 + far * .15 : .012 + far * .03, fw = 5 + r() * 9, fp = r() * 6.28;
     for (let i = 0; i < n; i++) {
       const w = r() * 2 - 1; n1 = n1 * .42 + w * .58; n2 = n2 * .93 + w * .07; fl += .0006 * (r() - .5); fl *= .9995; let b = 0;
       if (bg) { hl = hl * .86 + w * .14; hm = hl - n2 * .5; b = hm * 1.5; if (E) { ph += 6.283 * f0 / FS * (1 + fl * 3); b = b * .55 + (Math.sin(ph * 4) * .42 + Math.sin(ph * 5 + 1) * .34 + Math.sin(ph * 7 + 2) * .26 + Math.sin(ph * 10) * .16 + Math.sin(ph * 13 + .5) * .1) * (.75 + .25 * Math.sin(ph)); if (E[1] === 6) b *= .55 + .45 * Math.max(0, Math.sin(6.283 * 13.5 * i / FS)); } b *= bg; }
-      if (di < drop.length && i >= drop[di][0]) { dg += ((i < drop[di][1] ? .05 : 1) - dg) * .06; if (i > drop[di][1] + 200) di++; } else dg += (1 - dg) * .03;
+      if (di < drop.length && i >= drop[di][0]) { dg += ((i < drop[di][1] ? deep : 1) - dg) * .06; if (i > drop[di][1] + 200) di++; } else dg += (1 - dg) * .03;
       const on = i >= pre * .6 && i < T, sp = i < pre + late ? 0 : y[i] * g, k = (1 + agc0 * Math.exp(-i / 900)) * (1 + fl * 2 + flut * Math.sin(6.283 * fw * i / FS + fp) * Math.sin(6.283 * .7 * i / FS)); let v = on ? Math.tanh((sp + b) * drive * k) * .66 * dg + n1 * nz * (1 + (1 - dg) * 5) : 0;
-      if (lv && on && r() < (lv > 1 ? .0006 : .00018) * (1 + far * 4)) pop = (r() - .5) * (.5 + far); if (pop) { v += pop; pop *= -.55; if (Math.abs(pop) < .01) pop = 0; }
+      if (lv && on && r() < (lv > 1 ? .0005 : .00008) * (1 + far * 3)) pop = (r() - .5) * (lv > 1 ? .5 + far : .35); if (pop) { v += pop; pop *= -.55; if (Math.abs(pop) < .01) pop = 0; }
       if (i < pre * .6) v = n1 * (i < 46 ? .3 : .09) * (lv ? 1 : .4); const e = n - i; if (e <= tail) v = n1 * (e > tail - 60 ? .42 : .17 * Math.min(1, e / (tail * .25))) * (lv ? 1 : .55); y[i] = Math.max(-.98, Math.min(.98, v));
     } biquad(y, 'lp', 3300, .7); return y;
   }

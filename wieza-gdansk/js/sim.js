@@ -133,9 +133,9 @@
     /* Pilot jest człowiekiem: czasem szuka słowa, robi przerwę, zaczyna zdanie od nowa albo pomyli literę ATIS i od razu się poprawi.
        Na ekranie widać dokładnie to, co słychać. o.human: 0 = nigdy, 1 = czasem, 2 = często. */
     human(a, keys, x) {
-      const lv = this.o.human === undefined ? 1 : +this.o.human, n = keys.length, r = () => this.hr(); if (!lv || n < 2) return keys; const long = n > 5 ? 1.35 : 1; if (r() > (lv > 1 ? .42 : .2) * long) return keys;
+      const lv = this.o.human === undefined ? 1 : +this.o.human, n = keys.length, r = () => this.hr(); if (!lv || n < 2) return keys; const long = n > 5 ? 1.35 : 1; if (r() > (lv > 1 ? .4 : .11) * long) return keys;
       const DATA = /^(?:st:|info:|rc:|ct:|sid:|sq$|rw\d|via$|ft:|mi:|ty:|hdg|qnh|req|ready|taxi_|est_|hp$|v_(?:st:|info:|mi:|alt:|h$|z:|req|rdy|drog|dopo|dost|pas|sq|q:|prz|zg:|wyl:|owl:|[zp](?:fs|tg|low)|C1|P2|DA|dw|max|min|kon|pelne|nisk|pt:|nad:))/, num = k => /^(?:df?|p|tw|l):/.test(k || ''), CS = /^(?:csf?|v[cst]):/; const at = []; for (let i = 1; i < n; i++) if (DATA.test(keys[i]) && !num(keys[i])) at.push(i);
-      const ins = (i, ...k) => keys.slice(0, i).concat(k, keys.slice(i)), one = l => l[Math.floor(r() * l.length)], vf = !!a.vfr; const u = r(), um = () => one(vf ? ['h:uh', 'h:uh', 'h:um'] : ['h:uh', 'h:uh', 'h:um']);
+      const ins = (i, ...k) => keys.slice(0, i).concat(k, keys.slice(i)), one = l => l[Math.floor(r() * l.length)], vf = !!a.vfr; const u = lv > 1 ? r() : (v => v < .8 ? v * .55 : .86 + (v - .8) * .7)(r()), um = () => one(vf ? ['h:uh', 'h:uh', 'h:um'] : ['h:uh', 'h:uh', 'h:um']);
       if (u < .44 && at.length) { const i = one(at); return r() < .3 ? ins(i, um(), 'h:-') : ins(i, um()); }
       if (u < .58 && at.length) return ins(one(at), 'h:-');
       if (u < .86) { /* zaczyna jeszcze raz */ const c = []; for (let i = 0; i < n; i++) { const t = P.P[keys[i]]; if (t && t[1].length > 11 && !num(keys[i]) && !CS.test(keys[i])) c.push(i); } if (c.length) { const i = r() < .5 ? c[0] : one(c); return r() < .35 ? ins(i, 'c:' + keys[i], um()) : ins(i, 'c:' + keys[i]); } }
