@@ -8,6 +8,8 @@ Loty: tablica przylotów i odlotów lotniska Gdańsk z dni 30.12.2026–2.01.202
 w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Loty VFR i ich znaki rejestracyjne są wymyślone.
 Stanowiska postojowe: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i obraz z kamer lotniska.
 Pierwsza depesza METAR: EPGD, 31.12.2026, 06:00 UTC.
+Plany lotu: linia, numer i kierunek z tablicy lotniska. Trasy, poziomy, paliwo i liczbę osób układa symulator. Nazwy punktów nawigacyjnych
+na przykładowych trasach wybrano na podstawie danych x-plane-navdata (GPL v3, github.com/mcantsin/x-plane-navdata) i OurAirports (domena publiczna).
 
 GŁOSY
 Wygenerowane modelami Piper (repozytorium rhasspy/piper-voices).

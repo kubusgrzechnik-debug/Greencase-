@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0c2219">
 <link rel="preload" href="fonts/b612mono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="ikona.svg">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body class="intro">
 <div id="app">
@@ -28,7 +28,7 @@
     <div class="cell opt" id="c-rvr"><b id="b-rvr">–</b><span>RVR 29</span></div>
     <button class="cell atis" id="b-atis" type="button"><b><i id="b-let">A</i> <em id="b-rwy">29</em></b><span id="b-atxt">ATIS, pas</span></button>
     <nav id="tools" aria-label="Okna">
-      <button type="button" data-win="dep">Odloty</button><button type="button" data-win="arr">Przyloty</button><button type="button" data-win="rad">Radar</button><button type="button" data-win="wx">Pogoda</button><button type="button" data-win="aud">Radio</button><button type="button" data-win="tmr">Stoper</button><button type="button" data-win="opt">Opcje</button><button type="button" data-win="hlp">Pomoc</button>
+      <button type="button" data-win="dep">Odloty</button><button type="button" data-win="arr">Przyloty</button><button type="button" data-win="fpl">Plan lotu</button><button type="button" data-win="rad">Radar</button><button type="button" data-win="wx">Pogoda</button><button type="button" data-win="aud">Radio</button><button type="button" data-win="tmr">Stoper</button><button type="button" data-win="opt">Opcje</button><button type="button" data-win="hlp">Pomoc</button>
     </nav>
     <div id="speed" role="group" aria-label="Tempo czasu"><button type="button" data-sp="0" aria-label="Pauza">II</button><button type="button" data-sp="1" class="on">×1</button><button type="button" data-sp="2">×2</button><button type="button" data-sp="5">×5</button></div>
     <span id="share"></span>
@@ -42,12 +42,21 @@
     <button type="button" id="goaround" hidden>Go around</button>
   </main>
 
-  <nav id="tabs" aria-label="Panele"><button type="button" data-tab="log" class="on">Radio</button><button type="button" data-tab="dep">Odloty</button><button type="button" data-tab="arr">Przyloty</button><button type="button" data-tab="rad">Radar</button><button type="button" data-tab="atis">ATIS</button><button type="button" data-tab="wx">Pogoda</button><button type="button" data-tab="tmr">Stoper</button><button type="button" data-tab="aud">Stanowiska</button><button type="button" data-tab="opt">Opcje</button><button type="button" data-tab="hlp">Pomoc</button></nav>
+  <nav id="tabs" aria-label="Panele"><button type="button" data-tab="log" class="on">Radio</button><button type="button" data-tab="dep">Odloty</button><button type="button" data-tab="arr">Przyloty</button><button type="button" data-tab="fpl">Plan lotu</button><button type="button" data-tab="rad">Radar</button><button type="button" data-tab="atis">ATIS</button><button type="button" data-tab="wx">Pogoda</button><button type="button" data-tab="tmr">Stoper</button><button type="button" data-tab="aud">Stanowiska</button><button type="button" data-tab="opt">Opcje</button><button type="button" data-tab="hlp">Pomoc</button></nav>
 
   <div id="wins">
     <section class="win" id="w-log" aria-label="Zapis radia"><div class="wb" id="logslot"></div></section>
     <section class="win" id="w-dep"><header><h2>Odloty</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb tblbox"><table class="lst"><thead><tr><th>STS</th><th>C/S</th><th>A/C</th><th>W</th><th>Stand</th><th>EOBT</th><th>DEST</th><th>SID</th><th>RWY</th><th>ASSR</th><th>C</th><th>RFL</th><th>R</th></tr></thead><tbody id="t-dep"></tbody></table></div></section>
     <section class="win" id="w-arr"><header><h2>Przyloty</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb tblbox"><table class="lst"><thead><tr><th>STS</th><th>C/S</th><th>A/C</th><th>W</th><th>ADEP</th><th>STAR</th><th>RWY</th><th>NM</th><th>ETA</th><th>Stand</th></tr></thead><tbody id="t-arr"></tbody></table></div></section>
+    <section class="win" id="w-fpl"><header><h2>Plan lotu</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb">
+      <p id="p-none" class="hint">Kliknij samolot na mapie albo na liście. Zobaczysz tu jego plan lotu i nadasz mu kod transpondera.</p>
+      <div id="p-box" hidden>
+        <p class="p-top"><b id="p-cs"></b><span id="p-say"></span><span id="p-kind"></span></p>
+        <p class="p-leg"><b id="p-dc"></b><span id="p-dn"></span><i>→</i><b id="p-ac"></b><span id="p-an"></span></p>
+        <form id="p-sq"><div class="p-code"><label for="p-code">Kod transpondera</label><input id="p-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false"><button type="submit" class="prim" id="p-give">Nadaj squawk</button><button type="button" id="p-free">Inny wolny kod</button></div><p id="p-st" role="status"></p></form>
+        <dl id="p-dl"></dl>
+      </div>
+    </div></section>
     <section class="win" id="w-rad"><header><h2>Radar CTR</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb"><canvas id="rad" aria-label="Radar podejścia i odlotów"></canvas><div class="rng" id="rng"><button type="button" data-r="8">8 NM</button><button type="button" data-r="15" class="on">15 NM</button><button type="button" data-r="30">30 NM</button></div></div></section>
     <section class="win" id="w-atis"><header><h2>ATIS 129.630</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb" id="atisbody">
       <p class="onair" id="a-text"></p>
@@ -65,6 +74,8 @@
     <section class="win" id="w-tmr"><header><h2>Stoper</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb"><div class="tm"><b id="tm">0:00</b><button type="button" data-t="x" aria-label="Wyzeruj">X</button><button type="button" data-t="r" aria-label="Od nowa">R</button></div><div class="tp"><button type="button" data-t="30">30</button><button type="button" data-t="60">60</button><button type="button" data-t="90">90</button><button type="button" data-t="120">120</button><button type="button" data-t="180">180</button></div><p id="tm-dep" class="dim"></p><p id="tm-arr" class="dim"></p></div></section>
     <section class="win" id="w-opt"><header><h2>Opcje</h2><button type="button" class="x" aria-label="Zamknij">×</button></header><div class="wb">
       <label>Język, w którym mówisz<select id="o-lang"><option value="en">angielski (jak na prawdziwym radiu)</option><option value="pl">polski</option></select></label>
+      <label>Tempo mowy pilotów<select id="o-tempo"><option value="s">spokojne</option><option value="n">zwykłe</option><option value="f">szybkie</option></select></label>
+      <label class="chk"><input type="checkbox" id="o-sqa">Nadawaj kody transpondera automatycznie</label>
       <label class="chk"><input type="checkbox" id="o-slow">Wracaj do ×1, gdy ktoś woła</label>
       <label class="chk"><input type="checkbox" id="o-sug">Pokazuj podpowiedzi frazeologii</label>
       <label class="chk"><input type="checkbox" id="o-voice">Głosy pilotów</label>
@@ -103,26 +114,27 @@
     <div class="chks"><label class="chk"><input type="checkbox" id="s-err" checked>Piloci czasem mylą się w potwierdzeniu</label><label class="chk"><input type="checkbox" id="s-vfr" checked>Loty VFR po polsku (kręgi, wloty i wyloty przez punkty CTR)</label><label class="chk"><input type="checkbox" id="s-ev" checked>Niespodzianki (powroty, chory pasażer)</label></div>
     <div class="mic"><button type="button" id="s-test">Sprawdź mikrofon</button><p id="s-mic" class="hint" role="status"></p></div>
     <button type="button" class="prim big" id="go">Zacznij dyżur</button>
-    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z czterech dni (30.12.2026–2.01.2027). Czwartek to dokładnie tablica z 31.12, w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Znaki wywoławcze linii: oficjalny wykaz kodów ICAO w zarządzeniu FAA JO 7340.2. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Stanowiska: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i kamery lotniska. Punkty VFR: AIP Polska; same loty VFR i ich znaki są wymyślone. Typy samolotów i głosy przydziela symulator.</p><p>Głosy: modele Piper. Część głosów angielskich pochodzi ze zbioru CSTR VCTK Corpus (University of Edinburgh, licencja CC BY 4.0), zmienionych efektem radia. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Rozpoznawanie mowy: Vosk (Alpha Cephei, licencja Apache 2.0), działa w Twojej przeglądarce. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
+    <details class="src"><summary>Skąd są dane</summary><p>Układ płyty, stanowiska, częstotliwości, SID i STAR: AIP Polska i mapy lotniska. Loty: tablica przylotów i odlotów lotniska z czterech dni (30.12.2026–2.01.2027). Czwartek to dokładnie tablica z 31.12, w pozostałe dni brakujące godziny uzupełnia losowanie z prawdziwych połączeń. Znaki wywoławcze linii: oficjalny wykaz kodów ICAO w zarządzeniu FAA JO 7340.2. Pierwszy METAR scenariusza „Dziś”: prawdziwa depesza EPGD z 06:00 UTC, dalszą pogodę liczy symulator. Stanowiska: zasady z przewodnika PL-VACC, numery bramek z tablicy odlotów i kamery lotniska. Punkty VFR: AIP Polska; same loty VFR i ich znaki są wymyślone. Typy samolotów i głosy przydziela symulator. Plany lotu: linia, numer i kierunek są z tablicy, a trasę z prawdziwych punktów nawigacyjnych, poziom, paliwo i liczbę osób układa symulator.</p><p>Głosy: modele Piper. Część głosów angielskich pochodzi ze zbioru CSTR VCTK Corpus (University of Edinburgh, licencja CC BY 4.0), zmienionych efektem radia. Kroje pisma B612 Mono i Fira Sans na licencji SIL OFL 1.1. Rozpoznawanie mowy: Vosk (Alpha Cephei, licencja Apache 2.0), działa w Twojej przeglądarce. Pełny spis: <a href="LICENCJE.txt">licencje</a>. Do nauki i zabawy, nie do prawdziwej nawigacji.</p></details>
   </div>
 </div>
 
 <div id="end" hidden><div class="panel"><h1>Koniec dyżuru</h1><dl id="e-dl"></dl><div class="row"><button type="button" class="prim" id="e-new">Nowy dyżur</button><button type="button" id="e-back">Wróć do pracy</button></div></div></div>
 
-<script>var ASSET_VER = '?v=5', MODELS = 'mowa/', MODEL_VER = '?m=2';</script>
-<script src="js/airport.js?v=5"></script>
-<script src="js/phrases.js?v=5"></script>
-<script src="js/flights.js?v=5"></script>
-<script src="js/weather.js?v=5"></script>
-<script src="js/parser.js?v=5"></script>
-<script src="js/nlu.js?v=5"></script>
-<script src="js/ear.js?v=5"></script>
-<script src="js/sim.js?v=5"></script>
-<script src="js/vfr.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/listen.js?v=5"></script>
-<script src="js/speech.js?v=5"></script>
-<script src="js/map.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
+<script>var ASSET_VER = '?v=6', MODELS = 'mowa/', MODEL_VER = '?m=2';</script>
+<script src="js/airport.js?v=6"></script>
+<script src="js/phrases.js?v=6"></script>
+<script src="js/flights.js?v=6"></script>
+<script src="js/weather.js?v=6"></script>
+<script src="js/parser.js?v=6"></script>
+<script src="js/nlu.js?v=6"></script>
+<script src="js/ear.js?v=6"></script>
+<script src="js/plan.js?v=6"></script>
+<script src="js/sim.js?v=6"></script>
+<script src="js/vfr.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/listen.js?v=6"></script>
+<script src="js/speech.js?v=6"></script>
+<script src="js/map.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
 </body>
 </html>
