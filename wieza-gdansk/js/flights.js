@@ -37,7 +37,7 @@
   // flota: typ i waga
   const FLEET = { RYR: 'B738 74 B38M 26', WZZ: 'A21N 45 A321 32 A320 15 A20N 8', LOT: 'E190 25 E195 25 E75S 25 E295 25', KLM: 'E190 45 E295 55', SAS: 'A20N 50 CRJ9 25 AT76 25', NOZ: 'B738 65 B38M 35', DLH: 'A319 40 A320 35 A20N 25', FIN: 'E190 70 AT76 30', ICE: 'B38M 100', RSX: 'B738 100', ENT: 'B738 70 B38M 30', EXS: 'B738 100' };
   // głosy załóg, z których losuje się pilota (kod języka = akcent)
-  const CREW = { RYR: 'en1 it1 en2 pl1 en3 es1 en4 pl3 en3 pl2 ro1 pl4', WZZ: 'hu1 pl1 hu2 ro1 pl4 it1 pl2 pl3 en4', LOT: 'pl1 pl2 pl3 pl4', KLM: 'en4 en3', SAS: 'da1 sv1 en2', NOZ: 'sv1 da1', DLH: 'en3 en4', FIN: 'fi1', ICE: 'da1 en2', RSX: 'en3', ENT: 'pl1 pl2 pl4', EXS: 'en1 en3' };
+  const CREW = { RYR: 'en1 it1 en2 pl1 en3 es1 en4 pl3 en3 pl2 ro1 pl4', WZZ: 'hu1 pl1 hu2 ro1 pl4 it1 pl2 pl3 en4', LOT: 'pl1 pl2 pl3 pl4', KLM: 'de1 en4', SAS: 'da1 sv1 en2', NOZ: 'sv1 da1', DLH: 'de1 en3', FIN: 'fi1', ICE: 'da1 en2', RSX: 'it1', ENT: 'pl1 pl2 pl4', EXS: 'en1 en3' };
   /* gdzie linie zwykle stają (waga). Zasady z AIP i przewodnika PL-VACC (niskokosztowe 5–11, 20–28, 40–45, przewoźnicy regularni 21–24, loty poza Schengen 7–11 i zachodni koniec pirsu),
      numery bramek z tablicy odlotów (KLM 22, Wizz Air 21–24, loty do Wielkiej Brytanii 27–30) i obraz z kamer lotniska. */
   const STANDW = {
@@ -65,7 +65,7 @@
   };
   const hash = s => { let h = 5; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
   /* dwa głosy na połączenie, za każdym razem inna para z listy linii */
-  const SKIP = /^(?:es1|sv1|it1|hu1)$/;   // nagrania, które na radiu były słabo zrozumiałe
+  const SKIP = /^$/;   // nagrania, które na radiu były słabo zrozumiałe
   const turn = {}, crew = al => { const c = crew2(al), g = c.filter(v => !SKIP.test(v)); return g.length ? g : [c[0]]; }, crew2 = al => { const l = CREW[al].split(' '); if (l.length < 3) return l; const i = turn[al] = (turn[al] === undefined ? 0 : turn[al] + 1), n = l.length, a = l[i % n], b = l[(i + 1 + Math.floor(i / n) * 2 % (n - 1)) % n]; return a === b ? [a] : [a, b]; };
   const pool = []; for (const dir of ['A', 'D']) SVC[dir].split('|').forEach((l, i) => { const [city, al, flt, fq, ts] = l.split(' '), nums = CSG[dir].split(' ')[i].split('/'); pool.push({ dir, city, al, flt, nums, num: nums[0], cs: al + nums[0], fq, crew: crew(al), t: ts.split(',').map(x => { const [h, d] = x.split('/'); return { m: +h.slice(0, 2) * 60 + +h.slice(2), d }; }) }); });
   // okna, dla których znamy prawdziwą tablicę: nic się w nich nie dolosowuje

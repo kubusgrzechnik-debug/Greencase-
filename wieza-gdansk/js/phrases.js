@@ -150,6 +150,7 @@ cf_qnh|confirm QNH?|confirm Q N H?
 cf_stand|confirm stand number?
 cf_route|confirm taxi route?
 un_route|unable that taxi route,
+turn1|we need to turn around first,
 un_exit|unable to vacate there,
 un_notready|we are not ready yet,
 climb|climb

@@ -187,7 +187,7 @@
   /* ---------- wyszukiwanie trasy ---------- */
   function edgeBetween(a, b, name) { let best = null; for (const [e, d] of adj[a] || []) { if ((d > 0 ? e.b : e.a) === b && (!name || e.name === name)) if (!best || e.len < best[0].len) best = [e, d]; } return best; }
   function locate(p, ang) {       // najbliższa krawędź zgodna z kierunkiem
-    let best = null;
+    let best = null; const near = new Map();
     for (const e of edges) {
       const q = e.pts; let acc = 0;
       for (let i = 1; i < q.length; i++) {
@@ -195,10 +195,10 @@
         let u = L2 ? ((p[0] - ax) * bx + (p[1] - ay) * by) / L2 : 0; u = Math.max(0, Math.min(1, u));
         const dx = p[0] - ax - u * bx, dy = p[1] - ay - u * by, dd = hyp(dx, dy); let da = wrap(Math.atan2(by, bx) - ang), dir = 1; if (Math.abs(da) > Math.PI / 2) { dir = -1; da = wrap(da + Math.PI); }
         if (e.one && dir < 0) { acc += L; continue; }
-        const c = dd + Math.abs(da) * 22; if (dd < 14 && Math.abs(da) < 0.7 && (!best || c < best.c)) best = { c, e, dir, at: acc + u * L }; acc += L;
+        const c = dd + Math.abs(da) * 22; if (dd < 14 && Math.abs(da) < 0.7) { if (!best || c < best.c) best = { c, e, dir, at: acc + u * L }; if (dd < 4 && Math.abs(da) < .3 && (!near.has(e) || c < near.get(e).c)) near.set(e, { c, e, dir, at: acc + u * L }); } acc += L;
       }
     }
-    return best;
+    if (best) best.alts = [...near.values()].filter(x => x.e !== best.e && x.c < best.c + 6); return best;
   }
   const slice = (pts, a, b) => {  // fragment łamanej między długościami a..b
     const out = []; let acc = 0; for (let i = 1; i < pts.length; i++) {
@@ -206,36 +206,57 @@
       if (acc + L >= a && !out.length) out.push(f(L ? (a - acc) / L : 0)); if (out.length) { if (acc + L >= b) { out.push(f(L ? (b - acc) / L : 1)); return out; } out.push(pts[i]); } acc += L;
     } return out;
   };
-  /* start: {e,dir,at} lub {node, ang}; cel: nazwa węzła; via: lista nazw dróg; opts.endAng – wymagany kierunek na końcu */
+  /* start: {e,dir,at} lub {node, ang}; cel: nazwa węzła; via: lista nazw dróg; opts.endAng – wymagany kierunek na końcu.
+     Drogi z via są obowiązkowe: trasa omija którąś tylko wtedy, gdy nie da się nią przejechać (wynik: miss – lista pominiętych). */
+  const SKIP = 1e5;
   function route(start, goal, via, opts) {
+    if (start && start.alts && start.alts.length) { const one = s => route(Object.assign({}, s, { alts: null }), goal, via, opts); let b = one(start); if (!b || (via || []).length) for (const s of start.alts) { const r = one(s); if (r && (!b || r.cost + (s.c - start.c) * 8 < b.cost - .5)) b = r; } return b; }
     opts = opts || {}; via = (via || []).slice(); const avoid = opts.avoid || {};
     const Rgoal = /^S(8|9|10|11)$/.test(goal); const K = via.length; const best = new Map(); const pq = []; const push = o => { let i = pq.length; pq.push(o); while (i > 0) { const p = (i - 1) >> 1; if (pq[p].c <= pq[i].c) break;[pq[p], pq[i]] = [pq[i], pq[p]]; i = p; } };
     const pop = () => { const r = pq[0], l = pq.pop(); if (pq.length) { pq[0] = l; let i = 0; for (; ;) { let m = i, a = 2 * i + 1, b = a + 1; if (a < pq.length && pq[a].c < pq[m].c) m = a; if (b < pq.length && pq[b].c < pq[m].c) m = b; if (m === i) break;[pq[m], pq[i]] = [pq[i], pq[m]]; i = m; } } return r; };
     const match = (nm, v) => nm === v || (v.length === 1 && v === 'A' && nm[0] === 'A' && nm.length === 2);
-    const stepK = (k, e) => { if (!K) return [0, 0]; const nm = e.name; if (nm === 'ST' || nm === 'DI') return [k, 0]; if (k < K && match(nm, via[k])) return [k + 1, 0]; if (k > 0 && match(nm, via[k - 1])) return [k, 0]; for (let j = k + 1; j < K; j++) if (match(nm, via[j])) return [j + 1, 250 * (j - k)]; return [k, e.len * 6 + 120]; };
-    const first = start.e ? (() => { const L = start.dir > 0 ? start.e.len - start.at : start.at; const node = start.dir > 0 ? start.e.b : start.e.a; const [k, pen] = stepK(0, start.e); return { c: L, node, ang: start.e.d[start.dir][1], k, prev: null, e: start.e, dir: start.dir, head: true }; })() : { c: 0, node: start.node, ang: start.ang, k: 0, prev: null, head: true };
-    push(first); let fin = null, it = 0;
+    /* możliwości po wjechaniu na krawędź: [ile dróg z listy już za nami, kara] */
+    const stepK = (k, e, pv) => { if (!K) return [[0, 0]]; const nm = e.name; if (nm === 'ST' || nm === 'DI') return [[k, 0]]; if (k < K && match(nm, via[k])) return [[k + 1, 0]]; if (k > 0 && match(nm, via[k - 1])) return [[k, 0]]; const o = [[k, e.len * 1.5 + (pv && pv.name === nm ? 0 : 150)]]; for (let j = k + 1; j < K; j++) if (match(nm, via[j])) { o.push([j + 1, SKIP * (j - k)]); break; } return o; };
+    const firsts = start.e ? (() => { const L = start.dir > 0 ? start.e.len - start.at : start.at; const node = start.dir > 0 ? start.e.b : start.e.a; return stepK(0, start.e, start.e).map(([k, pen]) => ({ c: L + (pen >= SKIP ? pen : 0), node, ang: start.e.d[start.dir][1], k, prev: null, e: start.e, dir: start.dir, head: true })); })() : [{ c: 0, node: start.node, ang: start.ang, k: 0, prev: null, head: true }];
+    firsts.forEach(push); let fin = null, it = 0;
     while (pq.length && it++ < 20000) {
       const s = pop(); const key = s.node + '|' + (s.e ? s.e.i * s.dir : 'x') + '|' + s.k; if (best.has(key)) continue; best.set(key, 1);
-      if (s.node === goal && (opts.endAng === undefined || Math.abs(wrap(s.ang - opts.endAng)) < 0.8)) { const miss = K - s.k; if (!fin || s.c + miss * 300 < fin.c2) fin = Object.assign({ c2: s.c + miss * 300 }, s); if (miss === 0) break; continue; }
+      if (s.node === goal && (opts.endAng === undefined || Math.abs(wrap(s.ang - opts.endAng)) < 0.8)) { const miss = K - s.k; if (!fin || s.c + miss * SKIP < fin.c2) fin = Object.assign({ c2: s.c + miss * SKIP }, s); if (miss === 0) break; continue; }
       if (fin && s.c > fin.c2) break;
       for (const [e, d] of adj[s.node] || []) {
         if (s.e === e && !s.head) continue; if (e.one && d < 0) continue; if (e.name === 'RWY' && !opts.rwy) continue; if (avoid[e.name]) continue;
-        const nx = d > 0 ? e.b : e.a; if (e.st && nx !== goal && (nx[0] === 'S' || nx[0] === 'p') && nx.slice(1) !== goal.slice(1)) { if (!(start.node && nx.slice(1) === start.node.slice(1))) continue; }
+        const nx = d > 0 ? e.b : e.a; if (nx !== goal && !opts.rwy && /^r\d/.test(nx)) continue; /* droga kołowania nigdy nie prowadzi przez pas */ if (e.st && nx !== goal && (nx[0] === 'S' || nx[0] === 'p') && nx.slice(1) !== goal.slice(1)) { if (!(start.node && nx.slice(1) === start.node.slice(1))) continue; }
         const da = s.ang === undefined || s.ang === null ? 0 : Math.abs(wrap(e.d[d][0] - s.ang)); if (da > 0.62) continue;
-        const [k, pen] = stepK(s.k, e); const nm = e.name, dirPen = (opts.edgeCost ? opts.edgeCost(e, d) : 0) + (nm === 'R' && !Rgoal && !via.includes('R') ? e.len * 0.7 : 0);
-        push({ c: s.c + e.len + pen + (nm === 'DI' ? 900 : 0) + (nm === 'ST' ? 0 : 0) + dirPen, node: d > 0 ? e.b : e.a, ang: e.d[d][1], k, prev: s, e, dir: d });
+        const nm = e.name, dirPen = (opts.edgeCost ? opts.edgeCost(e, d) : 0) + (nm === 'R' && !Rgoal && !via.includes('R') ? e.len * 0.7 : 0);
+        for (const [k, pen] of stepK(s.k, e, s.e)) push({ c: s.c + e.len + pen + (nm === 'DI' ? 900 : 0) + dirPen, node: nx, ang: e.d[d][1], k, prev: s, e, dir: d });
       }
     }
     if (!fin) return null;
     const seq = []; for (let s = fin; s; s = s.prev) if (s.e) seq.unshift(s);
+    /* miss: które z podanych dróg trasa pominęła; off: drogi spoza listy, którymi musi dojechać do następnej podanej */
+    const miss = [], off = []; { let k = 0, w = []; const nm0 = start.e ? start.e.name : ''; for (const s of seq) { const nm = s.e.name; if (s.k > k + 1) miss.push(...via.slice(k, s.k - 1)); if (s.k > k) { off.push(...w); w = []; } else if (nm !== 'ST' && nm !== 'DI' && !(k > 0 && match(nm, via[k - 1])) && !(!off.length && !w.length && nm === nm0) && w[w.length - 1] !== nm) w.push(nm); k = s.k; } miss.push(...via.slice(k)); }
     const pts = [], segs = []; let L = 0;
     for (const s of seq) {
       let q = s.e.pts; if (s.head && start.e) q = start.dir > 0 ? slice(q, start.at, s.e.len) : slice(q, 0, start.at); if (s.dir < 0) q = q.slice().reverse();
       const l0 = L; for (let i = 0; i < q.length; i++) { if (pts.length) { const a = pts[pts.length - 1], d = hyp(q[i][0] - a[0], q[i][1] - a[1]); if (d < 0.02) continue; L += d; } pts.push(q[i]); }
       if (L > l0) { const pr = segs[segs.length - 1]; if (pr && pr.name === s.e.name) pr.b = L; else segs.push({ name: s.e.name, a: l0, b: L }); }
     }
-    return { pts, segs, len: L, cost: fin.c2, missed: K - fin.k, names: segs.map(x => x.name).filter((x, i, a) => x !== 'ST' && x !== 'DI' && x !== a[i - 1]) };
+    return { pts, segs, len: L, cost: fin.c2, missed: miss.length, miss, off, names: segs.map(x => x.name).filter((x, i, a) => x !== 'ST' && x !== 'DI' && x !== a[i - 1]) };
+  }
+  /* ---------- ciasny zakręt na inną drogę tuż za rozwidleniem ----------
+     Najkrótsza droga z położenia p (kierunek t) do q (kierunek u) przy promieniu skrętu r: łuk, prosta, łuk (Dubins). */
+  function dubins(p, t, q, u, r) {
+    const M2 = 2 * Math.PI, m = a => ((a % M2) + M2) % M2, dx = q[0] - p[0], dy = q[1] - p[1], D = hyp(dx, dy) / r, th = m(Math.atan2(dy, dx)), a = m(t - th), b = m(u - th), sa = Math.sin(a), sb = Math.sin(b), ca = Math.cos(a), cb = Math.cos(b), cab = Math.cos(a - b); let best = null;
+    const put = (ty, x, y, z) => { if (!isFinite(x + y + z)) return; const L = (x + y + z) * r; if (!best || L < best.L) best = { L, ty, seg: [x, y, z] }; }; let k;
+    k = 2 + D * D - 2 * cab + 2 * D * (sa - sb); if (k >= 0) { const g = Math.atan2(cb - ca, D + sa - sb); put('LSL', m(-a + g), Math.sqrt(k), m(b - g)); } k = 2 + D * D - 2 * cab + 2 * D * (sb - sa); if (k >= 0) { const g = Math.atan2(ca - cb, D - sa + sb); put('RSR', m(a - g), Math.sqrt(k), m(-b + g)); }
+    k = -2 + D * D + 2 * cab + 2 * D * (sa + sb); if (k >= 0) { const w = Math.sqrt(k), g = Math.atan2(-ca - cb, D + sa + sb) - Math.atan2(-2, w); put('LSR', m(-a + g), w, m(-m(b) + g)); } k = D * D - 2 + 2 * cab - 2 * D * (sa + sb); if (k >= 0) { const w = Math.sqrt(k), g = Math.atan2(ca + cb, D - sa - sb) - Math.atan2(2, w); put('RSL', m(a - g), w, m(b - g)); }
+    if (!best) return null; const pts = [p.slice()]; let x = p[0], y = p[1], h = t; best.seg.forEach((l, i) => { const c = best.ty[i], n = Math.max(1, Math.ceil(l * r / 3)); for (let j = 0; j < n; j++) { const e = l / n; if (c === 'S') { x += Math.cos(h) * e * r; y += Math.sin(h) * e * r; } else { const g = c === 'L' ? 1 : -1, h2 = h + g * e; x += g * r * (Math.sin(h2) - Math.sin(h)); y -= g * r * (Math.cos(h2) - Math.cos(h)); h = h2; } if (l * r > .05) pts.push([x, y]); } }); best.pts = pts; return best;
+  }
+  const offLine = p => { let b = 1e9; for (const e of edges) { if (e.name === 'RWY') continue; const q = e.pts; for (let i = 1; i < q.length; i++) { const ax = q[i - 1][0], ay = q[i - 1][1], bx = q[i][0] - ax, by = q[i][1] - ay, L2 = bx * bx + by * by || 1e-9; let u = ((p[0] - ax) * bx + (p[1] - ay) * by) / L2; u = Math.max(0, Math.min(1, u)); const d = hyp(p[0] - ax - u * bx, p[1] - ay - u * by); if (d < b) b = d; } } return b; };
+  /* wjazd na trasę r z boku: z położenia p, kierunek t. Zwraca trasę zaczynającą się w p albo null, gdy nie da się zmieścić na nawierzchni. */
+  function merge(p, t, r, from, to) {
+    let acc = 0, best = null; for (let i = 1; i < r.pts.length && acc < to; i++) { const a = r.pts[i - 1], b = r.pts[i], L = hyp(b[0] - a[0], b[1] - a[1]), h = Math.atan2(b[1] - a[1], b[0] - a[0]); for (let u = 0; u < L; u += 5) { const at = acc + u; if (at < from || at > to) continue; const q = [a[0] + (b[0] - a[0]) * u / L, a[1] + (b[1] - a[1]) * u / L]; const z = dubins(p, t, q, h, 19); if (!z || z.L > 130 || (best && z.L + at * .3 >= best.c)) continue; if (z.pts.some(w => offLine(w) > 17 || w[1] < 86)) continue; best = { c: z.L + at * .3, z, at, i }; } acc += L; }
+    if (!best) return null; const tail = slice(r.pts, best.at, r.len), k = best.z.L, pts = best.z.pts.slice(0, -1).concat(tail), nm = (r.segs.find(g => best.at >= g.a && best.at < g.b) || r.segs[0]).name; const segs = [{ name: 'ST', a: 0, b: k }]; for (const g of r.segs) if (g.b > best.at) segs.push({ name: g.name, a: Math.max(0, g.a - best.at) + k, b: g.b - best.at + k }); void nm; return Object.assign({}, r, { pts, segs, len: r.len - best.at + k });
   }
   /* tor o punktach kontrolnych wzdłuż ścieżki */
   function project(pts, p) { let acc = 0, best = null; for (let i = 1; i < pts.length; i++) { const ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0] - ax, by = pts[i][1] - ay, L2 = bx * bx + by * by || 1e-9, L = Math.sqrt(L2); let u = ((p[0] - ax) * bx + (p[1] - ay) * by) / L2; u = Math.max(0, Math.min(1, u)); const d = hyp(p[0] - ax - u * bx, p[1] - ay - u * by); if (!best || d < best.d - 0.01) best = { d, at: acc + u * L }; acc += L; } return best; }
@@ -312,6 +333,6 @@
     icao: 'EPGD', BRG, D2R, L: 2799, W: 45, elev: 489, thrElev: { '11': 451, '29': 489 }, TA: 6500, gsDeg: { '29': 3.0, '11': 3.5 },
     FREQ: { GND: '131.330', TWR: '118.105', APP: '127.280', ATIS: '129.630', DEICE: '131.505', DIR: '133.660' },
     N, edges, adj, STANDS, HOLDS, RWYHOLD, DEP, EXITS, TURNPAD, MAP, FIX: F, SID, STAR, CTR, VFR, COAST,
-    ll, dms, angToHdg, hdgToAng, wrap, arc, locate, route, project, chain, edgeBetween, slice, plen, exitPath, joinPath
+    ll, dms, angToHdg, hdgToAng, wrap, arc, locate, route, project, chain, edgeBetween, slice, plen, exitPath, joinPath, dubins, offLine, merge
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
